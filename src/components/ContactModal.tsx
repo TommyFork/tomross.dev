@@ -358,11 +358,11 @@ export default function ContactModal({
           <span className="text-lg leading-none">×</span>
         </button>
         <div className="p-6 sm:p-8">
-          <h2 id="contact-modal-title" className="text-2xl font-medium tracking-tight text-neutral-900 dark:text-white">
-            Want to chat?
+          <h2 id="contact-modal-title" className="font-serif text-4xl tracking-tight text-neutral-900 dark:text-white">
+            Say hello.
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-            Send me a note and let&apos;s make something happen.
+            Email is the best way to reach me.
           </p>
           <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             {/* Off-flow measurement nodes — same font/size as the button labels */}

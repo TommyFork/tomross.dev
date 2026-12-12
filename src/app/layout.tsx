@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Geist, Geist_Mono, Newsreader } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import Nav from "../components/Nav";
-import Footer from "../components/Footer";
 import { Providers } from "./providers";
 
 const geistSans = Geist({
@@ -16,28 +14,33 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+});
+
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+const SITE_DESCRIPTION = "Software engineer in Boston, building AI for defense.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://tomross.dev"),
   title: {
-    default: "Tommy Ross — Software Engineer",
-    template: "%s — Tommy Ross",
+    default: "Tommy Ross",
+    template: "%s · Tommy Ross",
   },
-  description:
-    "I'm a full-stack engineer building polished, data-driven software.",
-  keywords: [
-    "Tommy Ross",
-    "Full-stack engineer",
-    "Software engineer",
-    "Product engineer",
-    "React",
-    "Next.js",
-    "Boston",
-  ],
+  description: SITE_DESCRIPTION,
+  keywords: ["Tommy Ross", "Software engineer", "Boston"],
   authors: [{ name: "Tommy Ross", url: "https://tomross.dev" }],
   openGraph: {
-    title: "Tommy Ross — Software Engineer",
-    description:
-      "Explore my portfolio of full-stack software work, writing, and ways to get in touch.",
+    title: "Tommy Ross",
+    description: SITE_DESCRIPTION,
     url: "https://tomross.dev",
     siteName: "Tommy Ross",
     type: "website",
@@ -64,14 +67,10 @@ export default function RootLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const isProd = process.env.NODE_ENV === "production";
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var s=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(s==='dark'||(s===null&&d))document.documentElement.classList.add('dark');})();`,
-          }}
-        />
-      </head>
+    <html
+      lang="en"
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${archivo.variable}`}
+    >
       <body className="antialiased">
         {isProd && gaId && (
           <>
@@ -88,15 +87,7 @@ gtag('config', '${gaId}');`}
           </>
         )}
         <Providers>
-          <div className="min-h-screen flex flex-col">
-            <div className="mx-auto w-full max-w-5xl px-6 flex-1 flex flex-col">
-              <Nav />
-              <main className="flex-1 flex flex-col">{children}</main>
-            </div>
-            <div className="mx-auto w-full max-w-5xl px-6">
-              <Footer />
-            </div>
-          </div>
+          {children}
         </Providers>
       </body>
     </html>

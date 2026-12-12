@@ -18,15 +18,17 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 ## Architecture
 
-**Routing**: Next.js App Router in `src/app/`. Two pages: `/` (about/home), `/portfolio`. Contact is a modal (`#contact` hash / `?contact=modal` query), redirected from the old `/contact` route. `/about` permanently redirects to `/`.
+**Routing**: Next.js App Router in `src/app/`. One page: `/`. Contact is a modal (`#contact` hash / `?contact=modal` query), redirected from the old `/contact` route. `/about` and `/portfolio` permanently redirect to `/` (`public/_redirects`).
 
-**Server vs Client**: Components are server components by default. Interactive components use `"use client"` directive — notably Nav, WorkContent, ContactModal, and the Providers wrapper.
+**Server vs Client**: Components are server components by default. Interactive components use `"use client"` directive, notably ContactModal and the Providers wrapper.
 
 **State Management**: React Context API via `ContactModalContext` for global contact modal state (open/close, anchor tracking, focus management, body scroll lock). No external state libraries.
 
-**Styling**: Tailwind CSS v4 with custom CSS variables for brand colors and custom animations (`animate-float`, `animate-bounce-subtle`) defined in `globals.css`. Path alias `@/*` maps to `src/*`.
+**Styling**: Dark only. Tailwind CSS v4 with color tokens (`background`, `foreground`, `muted`, `faint`), Newsreader as the serif, Archivo (wide) for the name and ring text, and the fade-in/link styles defined in `globals.css`. The `dark` class is fixed on `<html>`. Path alias `@/*` maps to `src/*`.
 
-**Content**: Static markdown in `public/content/` rendered with `react-markdown` + `remark-gfm`. MDX support configured but markdown files are in public dir. No database or CMS.
+**Content**: The bio is written directly in `src/components/Letter.tsx`. No database or CMS.
+
+**Home page**: A canvas black hole (`BlackHole.tsx`) whose accretion disk is a particle system (`orbitCanvas.ts`), over the real stars above Boston (`StarField.tsx`, data in `src/lib/bright-stars.ts`). The ring text shows Boston's coordinates and live time.
 
 **Animations**: Framer Motion for component transitions, Web Animations API for modal morphing, IntersectionObserver for scroll-triggered reveals. Respects `prefers-reduced-motion`.
 
@@ -34,9 +36,8 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 ## Key Files
 
-- `src/app/layout.tsx` — Root layout with Nav, Footer, ContactModal, Providers
+- `src/app/layout.tsx`: Root layout with fonts, metadata, and Providers
 - `src/app/providers.tsx` — Client wrapper providing ContactModalProvider
 - `src/components/ContactModal.tsx` — Portal-based modal with animation anchoring
 - `src/components/ContactModalContext.tsx` — Context + custom hook `useContactModal()`
-- `src/components/Nav.tsx` — Responsive nav with scroll-aware sticky header
-- `src/app/portfolio/WorkContent.tsx` — Portfolio showcase with section tracking, animated counters, image galleries
+- `src/components/Home.tsx`: The page layout: star field, black hole, and bio
