@@ -2,60 +2,125 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --brightbook-blue: #0099FF;
-  --brightbook-blue-rgb: 0, 153, 255;
-  --brightbook-dark-blue: #0066CC;
-  --stumped-blue: #0094E9;
-  --stumped-dark-blue: #0060B6;
-  --next-step-blue: #0075FE;
-  --next-step-dark-blue: #074B9C;
-  --next-step-gold: #F4C430;
-}
-
-.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+@theme static {
+  --color-background: #0d0c0b;
+  --color-foreground: #e9e6df;
+  --color-muted: #a19d94;
+  --color-faint: #5c5953;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-newsreader);
 }
 
 html {
   scrollbar-gutter: stable;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system;
-  color-scheme: light dark;
 }
 
-/* Minimal animation utilities */
-.animate-float {
-  animation: float 6s ease-in-out infinite;
+::selection {
+  background: var(--color-foreground);
+  color: var(--color-background);
 }
 
-@keyframes float {
-  0% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-  100% { transform: translateY(0); }
+.fade-in {
+  animation: fade-in 1200ms ease-out both;
 }
 
-.animate-bounce-subtle {
-  animation: bounce-subtle 1.6s ease-in-out infinite;
+@keyframes fade-in {
+  from { opacity: 0; }
 }
 
-@keyframes bounce-subtle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(6px); }
+/* A faint warm glow off the top-right corner, like light from a distant sun. */
+.starlit {
+  background: radial-gradient(circle 75vmax at 100% 0%, rgb(217 165 91 / 0.07), transparent 70%);
+}
+
+.star-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Holds the centerpiece, sized to whatever space the letter leaves. */
+.sky {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 12rem;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.orbit-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.letter {
+  font-variant-numeric: oldstyle-nums;
+  hanging-punctuation: first;
+  text-wrap: pretty;
+}
+
+.letter p {
+  transition: color 300ms;
+}
+
+/* Set like the ring text so the name reads as part of the same system. */
+.letter-name {
+  font-family: var(--font-archivo);
+  font-variation-settings: "wght" 600, "wdth" 125;
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--color-foreground);
+  padding-bottom: 0.25rem;
+}
+
+/* Hovering a link quiets the rest of the letter so the link stands alone. */
+.letter:has(.prose-link:hover) p,
+.letter:has(.prose-link:hover) .prose-link:not(:hover) {
+  color: var(--color-faint);
+}
+
+.icon-link {
+  display: inline-flex;
+  color: var(--color-muted);
+  transition: color 200ms;
+}
+
+.icon-link:hover,
+.icon-link:focus-visible {
+  color: var(--color-foreground);
+}
+
+.prose-link {
+  color: var(--color-foreground);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--color-faint);
+  transition: text-decoration-color 200ms;
+}
+
+.prose-link:hover,
+.prose-link:focus-visible {
+  text-decoration-color: currentColor;
 }
 
 .contact-genie {
@@ -94,6 +159,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fade-in { animation: none; }
   .copy-check-path { animation: none; stroke-dashoffset: 0; }
   .copy-pulse { animation: none; }
 }
