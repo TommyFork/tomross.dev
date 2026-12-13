@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef } from "react";
 
 export type OrbitBand = { from: number; to: number; share: number; brightness: number };
@@ -5,7 +7,7 @@ export type Particle = { radius: number; angle: number; brightness: number; push
 export type PlanePoint = { x: number; y: number };
 /** Where the system sits on the canvas: its center in CSS pixels, its body radius in pixels, and the view angle. */
 export type Layout = { centerX: number; centerY: number; bodyRadius: number; viewElevation: number };
-export type Frame = { particles: Particle[]; layout: Layout; turn: number; phrase: string };
+export type Frame = { particles: Particle[]; layout: Layout; turn: number; phrase: string; fontFamily: string };
 /** Moves a screen point, in CSS pixels, to where it should be drawn; used to bend light around a black hole. */
 export type ScreenWarp = (screen: PlanePoint, angle: number) => PlanePoint;
 
@@ -125,14 +127,14 @@ function letterAngles(context: CanvasRenderingContext2D, phrase: string) {
 /** Draws the ring text flat on the orbital plane, only the half on the requested side, each letter moved by `warp`. */
 export function drawRingText(
   context: CanvasRenderingContext2D,
-  { phrase, turn, layout }: Frame,
+  { phrase, turn, layout, fontFamily }: Frame,
   { nearSide, color, warp = unwarped }: { nearSide: boolean; color: string; warp?: ScreenWarp },
 ) {
   const dpr = window.devicePixelRatio;
   const scale = (layout.bodyRadius * dpr) / TEXT_UNITS_PER_RADIUS;
   const tilt = Math.sin(layout.viewElevation);
   context.save();
-  context.font = `450 ${RING_TEXT_SIZE}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-archivo")}`;
+  context.font = `450 ${RING_TEXT_SIZE}px ${fontFamily}`;
   context.textAlign = "center";
   context.fillStyle = color;
   for (const { letter, angle } of letterAngles(context, phrase.toUpperCase())) {
@@ -167,6 +169,7 @@ export function useOrbitCanvas(phrase: string, system: OrbitSystem) {
     const orbit = { outerEdge: Math.max(...bands.map((band) => band.to)), outerOrbitMs };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const particles = createParticles(bands, particleCount);
+    const fontFamily = getComputedStyle(document.documentElement).getPropertyValue("--font-archivo");
     let layout = measureLayout(canvas.clientWidth, canvas.clientHeight, system);
     let shepherd: Shepherd = null;
     let lastFrameAt = performance.now();
@@ -183,7 +186,7 @@ export function useOrbitCanvas(phrase: string, system: OrbitSystem) {
       particles.forEach((particle) => moveParticle(particle, elapsedMs, shepherd, orbit));
       const turn = reducedMotion ? 0 : (frameAt / TEXT_ORBIT_MS) * Math.PI * 2;
       context.clearRect(0, 0, canvas.width, canvas.height);
-      drawFrame(context, { particles, layout, turn, phrase: phraseRef.current });
+      drawFrame(context, { particles, layout, turn, phrase: phraseRef.current, fontFamily });
       frame = requestAnimationFrame(draw);
     };
     const follow = (event: PointerEvent) => {
