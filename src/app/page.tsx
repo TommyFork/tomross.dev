@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import EmailLink from "@/components/EmailLink";
 import {
@@ -44,6 +45,32 @@ const PROJECTS: Project[] = [
   },
 ];
 
+/** A link that shows the company's logo and a one-line summary on hover or focus. */
+function Company({
+  name,
+  href,
+  logo,
+  children,
+}: {
+  name: string;
+  href: string;
+  logo: { src: string; width: number; height: number };
+  children: ReactNode;
+}) {
+  const id = `about-${name.toLowerCase()}`;
+  return (
+    <span className="company">
+      <a href={href} aria-describedby={id}>
+        {name}
+      </a>
+      <span className="popover" role="tooltip" id={id}>
+        <Image {...logo} alt="" loading="eager" />
+        {children}
+      </span>
+    </span>
+  );
+}
+
 export default function Home() {
   return (
     <main>
@@ -51,13 +78,29 @@ export default function Home() {
       <div className="bio">
         <p>I&rsquo;m a software engineer and product builder in Boston.</p>
         <p>
-          I work at <a href="https://belisar.com/">Belisar</a>, where I build AI-native software for
+          I work at{" "}
+          <Company
+            name="Belisar"
+            href="https://belisar.com/"
+            logo={{ src: "/logos/belisar.svg", width: 103, height: 26 }}
+          >
+            An AI-native CRM for companies that sell to the government.
+          </Company>
+          , where I build AI-native software for
           the Pentagon. My work centers on Belisar&rsquo;s government product, an AI-native
           acquisition suite for federal procurement.
         </p>
         <p>
-          Before that, I built AI agents at <a href="https://www.vendr.com/">Vendr</a> that
-          autonomously negotiated enterprise software deals. In college, I founded BrightBook, a
+          Before that, I built AI agents at{" "}
+          <Company
+            name="Vendr"
+            href="https://www.vendr.com/"
+            logo={{ src: "/logos/vendr.svg", width: 96, height: 26 }}
+          >
+            Helps companies see fair prices for software and negotiate better deals.
+          </Company>{" "}
+          that
+          autonomously negotiated enterprise software deals. In college, I founded <a href="#brightbook">BrightBook</a>, a
           platform that personalizes lessons for each student, which was piloted in Boston Public
           Schools.
         </p>

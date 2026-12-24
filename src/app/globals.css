@@ -66,6 +66,52 @@ nav :is(a, button):hover {
   text-decoration: none;
 }
 
+.company {
+  position: relative;
+}
+
+.popover {
+  display: none;
+}
+
+@media (min-width: 600px) and (hover: hover) {
+  .popover {
+    position: absolute;
+    top: 100%;
+    left: -18px;
+    z-index: 1;
+    display: grid;
+    gap: 12px;
+    width: 280px;
+    margin-top: 8px;
+    padding: 18px;
+    border: 1px solid #33322f;
+    border-radius: 10px;
+    background: #1b1b19;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+    font-size: 14px;
+    line-height: 1.5;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+  }
+
+  /* Bridges the gap, so the popover stays open on the way to it. */
+  .popover::before {
+    content: "";
+    position: absolute;
+    inset: -9px 0 100%;
+  }
+
+  .company:hover .popover,
+  .company a:focus-visible + .popover {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 .projects {
   margin: 44px 0;
 }
@@ -108,12 +154,14 @@ nav :is(a, button):hover {
   }
 
   .projects:has(.label:hover) .label:not(:hover),
-  .projects:not(:has(.label:hover)):has(.label:focus-visible) .label:not(:focus-visible) {
+  .projects:not(:has(.label:hover)):has(.label:focus-visible) .label:not(:focus-visible),
+  .bio:has([href="#brightbook"]:is(:hover, :focus-visible)) + .projects li:not(#brightbook) .label {
     opacity: 0.35;
   }
 
   .label:hover + .preview,
-  .projects:not(:has(.label:hover)) .label:focus-visible + .preview {
+  .projects:not(:has(.label:hover)) .label:focus-visible + .preview,
+  .bio:has([href="#brightbook"]:is(:hover, :focus-visible)) + .projects #brightbook .preview {
     opacity: 1;
     visibility: visible;
   }
@@ -121,7 +169,8 @@ nav :is(a, button):hover {
 
 @media (prefers-reduced-motion: reduce) {
   .preview,
-  .label {
+  .label,
+  .popover {
     transition: none;
   }
 }
