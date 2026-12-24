@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Personal portfolio site for tomross.dev. Built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, and Framer Motion. Deployed on Vercel.
+Personal portfolio site for tomross.dev. A single dark page: short bio, four highlighted projects, contact links. Built with Next.js 16 (App Router, static export), React 19, TypeScript, and Tailwind CSS v4. Deployed on Cloudflare Pages.
 
 ## Commands
 
@@ -18,25 +18,18 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 ## Architecture
 
-**Routing**: Next.js App Router in `src/app/`. Two pages: `/` (about/home), `/portfolio`. Contact is a modal (`#contact` hash / `?contact=modal` query), redirected from the old `/contact` route. `/about` permanently redirects to `/`.
+**Routing**: One page, `/`. Old routes (`/about`, `/contact`, `/portfolio`) redirect to it in `public/_redirects`.
 
-**Server vs Client**: Components are server components by default. Interactive components use `"use client"` directive — notably Nav, WorkContent, ContactModal, and the Providers wrapper.
+**Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse on wide screens, hovering or focusing a project shows its preview beside the text; elsewhere previews sit inline under each project. This is CSS only (`globals.css`).
 
-**State Management**: React Context API via `ContactModalContext` for global contact modal state (open/close, anchor tracking, focus management, body scroll lock). No external state libraries.
+**Server vs Client**: Everything is a server component except `EmailLink`.
 
-**Styling**: Tailwind CSS v4 with custom CSS variables for brand colors and custom animations (`animate-float`, `animate-bounce-subtle`) defined in `globals.css`. Path alias `@/*` maps to `src/*`.
-
-**Content**: Static markdown in `public/content/` rendered with `react-markdown` + `remark-gfm`. MDX support configured but markdown files are in public dir. No database or CMS.
-
-**Animations**: Framer Motion for component transitions, Web Animations API for modal morphing, IntersectionObserver for scroll-triggered reveals. Respects `prefers-reduced-motion`.
-
-**Email Protection**: ContactModal uses XOR cipher encoding with a mask sequence to prevent scraping. Includes bot detection (checks `navigator.webdriver` and suspicious user agents).
+**Email Protection**: `EmailLink` renders the address only after a click, so it is never in the served HTML.
 
 ## Key Files
 
-- `src/app/layout.tsx` — Root layout with Nav, Footer, ContactModal, Providers
-- `src/app/providers.tsx` — Client wrapper providing ContactModalProvider
-- `src/components/ContactModal.tsx` — Portal-based modal with animation anchoring
-- `src/components/ContactModalContext.tsx` — Context + custom hook `useContactModal()`
-- `src/components/Nav.tsx` — Responsive nav with scroll-aware sticky header
-- `src/app/portfolio/WorkContent.tsx` — Portfolio showcase with section tracking, animated counters, image galleries
+- `src/app/page.tsx` — Bio, project list, contact links
+- `src/app/globals.css` — Layout, preview behavior, BrightBook graphic styles
+- `src/components/BrightBookGraphic.tsx` — One equation taught three ways
+- `src/components/EmailLink.tsx` — Click-to-reveal email
+- `public/projects/` — Project preview images

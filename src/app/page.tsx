@@ -1,90 +1,110 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import ProfileCard from "@/components/ProfileCard";
-import AnimatedWorkLink from "@/components/AnimatedWorkLink";
-import ContactModalLink from "@/components/ContactModalLink";
-import fs from "fs/promises";
-import path from "path";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import type { AnchorHTMLAttributes, HTMLAttributes } from "react";
+import Image from "next/image";
+import type { ReactNode } from "react";
+import BrightBookGraphic from "@/components/BrightBookGraphic";
+import EmailLink from "@/components/EmailLink";
 
-export const metadata: Metadata = {
-  description:
-    "I'm Tommy Ross, a full-stack engineer focused on building thoughtful, user-centered software.",
+type Project = {
+  id: string;
+  name: string;
+  description: string;
+  href?: string;
+  preview: ReactNode;
 };
 
-const markdownLinkClassName =
-  "text-blue-500 dark:text-blue-400 hover:underline hover:opacity-70 transition-smooth duration-200 ease-in-out";
+const PROJECTS: Project[] = [
+  {
+    id: "brightbook",
+    name: "BrightBook",
+    description: "Lessons that adapt to each student. Acquired in 2025.",
+    preview: <BrightBookGraphic />,
+  },
+  {
+    id: "stumped",
+    name: "Stumped",
+    description: "A school-wide scavenger hunt for teacher trading cards.",
+    preview: (
+      <Image
+        src="/projects/stumped.webp"
+        alt="A hand holding three Stumped cards, each with a staff member's photo and a riddle"
+        width={1400}
+        height={1426}
+      />
+    ),
+  },
+  {
+    id: "textdrop",
+    name: "textdrop.sh",
+    description: "Share text with a link that can burn after reading.",
+    href: "https://textdrop.sh",
+    preview: (
+      <Image
+        src="/projects/textdrop.webp"
+        alt="The textdrop.sh editor with a short note typed in"
+        width={1800}
+        height={1244}
+      />
+    ),
+  },
+  {
+    id: "zenpad",
+    name: "Zenpad",
+    description: "A calm, offline place to write.",
+    href: "https://zenpad.pages.dev",
+    preview: (
+      <Image
+        src="/projects/zenpad.webp"
+        alt="Zenpad open on its welcome note"
+        width={1800}
+        height={1244}
+      />
+    ),
+  },
+];
 
-function MarkdownLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
-  const { href, children, node: _node, className: passedClassName, ...rest } = props;
-  const className = `${markdownLinkClassName} ${passedClassName ?? ""}`;
-  if (href && /^https?:\/\//.test(href)) {
-    return (
-      <a {...rest} href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {children}
-      </a>
-    );
-  }
-  if (href === "#contact" || href === "#contact-modal") {
-    return (
-      <ContactModalLink
-        href={href}
-        className={className}
-        {...(rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick">)}
-      >
-        {children}
-      </ContactModalLink>
-    );
-  }
-  if (href) {
-    return (
-      <Link
-        href={href}
-        className={className}
-        {...(rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">)}
-      >
-        {children}
-      </Link>
-    );
-  }
-  return <a {...rest} className={className}>{children}</a>;
-}
-
-function Paragraph(props: HTMLAttributes<HTMLParagraphElement>) {
+export default function Home() {
   return (
-    <p {...props} className={`mb-4 last:mb-0 leading-relaxed ${props.className ?? ""}`} />
-  );
-}
-
-export default async function Home() {
-  const filePath = path.join(process.cwd(), "public", "content", "about.md");
-  const markdown = await fs.readFile(filePath, "utf8");
-
-  return (
-    <div className="py-10">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-        <div className="md:col-span-1 space-y-6">
-          <ProfileCard />
-          <AnimatedWorkLink />
-        </div>
-        <div className="md:col-span-2 space-y-6">
-          <h1 className="text-2xl font-medium tracking-tight">
-            It&apos;s nice to meet you! 👋
-          </h1>
-          <div className="space-y-4">
-            <div className="text-neutral-700 dark:text-neutral-300">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{ a: MarkdownLink, p: Paragraph }}
-              >
-                {markdown}
-              </ReactMarkdown>
-            </div>
-          </div>
-        </div>
+    <main>
+      <h1>Tommy Ross</h1>
+      <div className="bio">
+        <p>
+          I&rsquo;m a software engineer and builder based in Boston. I work at{" "}
+          <a href="https://belisar.com/">Belisar</a>, where I build AI-native software for federal
+          defense procurement. Before that I was at <a href="https://www.vendr.com/">Vendr</a>.
+        </p>
+        <p>
+          I started coding in middle school by building Minecraft plugins for my friends. I also
+          love my dog, getting out in nature, and trying new food.
+        </p>
       </div>
-    </div>
+
+      <ul className="projects">
+        {PROJECTS.map(({ id, name, description, href, preview }) => {
+          const label = (
+            <>
+              <h2>{name}</h2>
+              <p>{description}</p>
+            </>
+          );
+          return (
+            <li key={id} id={id}>
+              {href ? (
+                <a className="label" href={href}>
+                  {label}
+                </a>
+              ) : (
+                <div className="label">{label}</div>
+              )}
+              <div className="preview">{preview}</div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <nav aria-label="Contact" className="flex flex-wrap gap-x-[22px]">
+        <EmailLink />
+        <a href="https://github.com/TommyFork">GitHub</a>
+        <a href="https://www.linkedin.com/in/rosstommy/">LinkedIn</a>
+      </nav>
+    </main>
   );
 }

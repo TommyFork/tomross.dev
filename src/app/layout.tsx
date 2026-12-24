@@ -1,18 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import Nav from "../components/Nav";
-import Footer from "../components/Footer";
-import { Providers } from "./providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
 });
 
@@ -23,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s — Tommy Ross",
   },
   description:
-    "I'm a full-stack engineer building polished, data-driven software.",
+    "I'm Tommy Ross, a software engineer and builder based in Boston.",
   keywords: [
     "Tommy Ross",
     "Full-stack engineer",
@@ -37,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Tommy Ross — Software Engineer",
     description:
-      "Explore my portfolio of full-stack software work, writing, and ways to get in touch.",
+      "Software engineer and builder based in Boston.",
     url: "https://tomross.dev",
     siteName: "Tommy Ross",
     type: "website",
@@ -64,15 +56,8 @@ export default function RootLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const isProd = process.env.NODE_ENV === "production";
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var s=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(s==='dark'||(s===null&&d))document.documentElement.classList.add('dark');})();`,
-          }}
-        />
-      </head>
-      <body className="antialiased">
+    <html lang="en" className={schibsted.variable}>
+      <body className="font-sans antialiased">
         {isProd && gaId && (
           <>
             <Script
@@ -87,17 +72,7 @@ gtag('config', '${gaId}');`}
             </Script>
           </>
         )}
-        <Providers>
-          <div className="min-h-screen flex flex-col">
-            <div className="mx-auto w-full max-w-5xl px-6 flex-1 flex flex-col">
-              <Nav />
-              <main className="flex-1 flex flex-col">{children}</main>
-            </div>
-            <div className="mx-auto w-full max-w-5xl px-6">
-              <Footer />
-            </div>
-          </div>
-        </Providers>
+        {children}
       </body>
     </html>
   );
