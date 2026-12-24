@@ -29,7 +29,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 ## Key Files
 
 - `src/app/page.tsx` — Bio, project list, contact links
-- `src/app/globals.css` — Layout, preview behavior, BrightBook graphic styles
-- `src/components/BrightBookGraphic.tsx` — One equation taught three ways
+- `src/app/globals.css` — Layout, preview behavior, project graphic styles
+- `src/components/ProjectGraphics.tsx` — One graphic per project, all built from `Graphic` (caption + headline) and three `Card`s
 - `src/components/EmailLink.tsx` — Click-to-reveal email
 - `public/projects/` — Project preview images

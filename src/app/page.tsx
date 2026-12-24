@@ -1,7 +1,11 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
-import BrightBookGraphic from "@/components/BrightBookGraphic";
 import EmailLink from "@/components/EmailLink";
+import {
+  BrightBookGraphic,
+  StumpedGraphic,
+  TextdropGraphic,
+  ZenpadGraphic,
+} from "@/components/ProjectGraphics";
 
 type Project = {
   id: string;
@@ -22,42 +26,21 @@ const PROJECTS: Project[] = [
     id: "stumped",
     name: "Stumped",
     description: "A school-wide scavenger hunt for teacher trading cards.",
-    preview: (
-      <Image
-        src="/projects/stumped.webp"
-        alt="A hand holding three Stumped cards, each with a staff member's photo and a riddle"
-        width={1400}
-        height={1426}
-      />
-    ),
+    preview: <StumpedGraphic />,
   },
   {
     id: "textdrop",
     name: "textdrop.sh",
     description: "Share text with a link that can burn after reading.",
     href: "https://textdrop.sh",
-    preview: (
-      <Image
-        src="/projects/textdrop.webp"
-        alt="The textdrop.sh editor with a short note typed in"
-        width={1800}
-        height={1244}
-      />
-    ),
+    preview: <TextdropGraphic />,
   },
   {
     id: "zenpad",
     name: "Zenpad",
     description: "A calm, offline place to write.",
     href: "https://zenpad.pages.dev",
-    preview: (
-      <Image
-        src="/projects/zenpad.webp"
-        alt="Zenpad open on its welcome note"
-        width={1800}
-        height={1244}
-      />
-    ),
+    preview: <ZenpadGraphic />,
   },
 ];
 

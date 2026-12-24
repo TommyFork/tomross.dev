@@ -80,12 +80,6 @@ nav :is(a, button):hover {
   margin: 10px 0 40px;
 }
 
-.preview img {
-  width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-
 /* With a mouse and enough room: one preview at a time, beside the text. */
 @media (min-width: 1240px) and (hover: hover) {
   main {
@@ -107,12 +101,6 @@ nav :is(a, button):hover {
     transition:
       opacity 0.25s,
       visibility 0.25s;
-  }
-
-  .preview img {
-    width: auto;
-    max-width: 100%;
-    max-height: 74vh;
   }
 
   .label {
@@ -138,53 +126,82 @@ nav :is(a, button):hover {
   }
 }
 
-/* BrightBook graphic */
-.bb {
+/* Project graphics: a headline and three cards */
+.graphic {
   container-type: inline-size;
   width: 100%;
   max-width: 780px;
   line-height: 1.4;
 }
 
-.bb-caption {
+.graphic-caption {
   font-size: 17px;
 }
 
-.bb-problem {
+.graphic-title {
   margin: 4px 0 24px;
   color: var(--ink);
-  font-size: 44px;
+  font-size: 36px;
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1.15;
 }
 
-.bb-cards {
+/* Newsreader runs small next to the sans faces. */
+.graphic-serif section p:not(.graphic-end) {
+  font-size: 18.5px;
+  line-height: 1.35;
+}
+
+.graphic-cards {
   display: grid;
   gap: 10px;
 }
 
-.bb section {
+.graphic section {
   display: flex;
   flex-direction: column;
   padding: 20px;
   border-radius: 10px;
 }
 
-.bb h3 {
+.graphic h3 {
   margin-bottom: 22px;
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
 
-.bb-blocks {
+.graphic section p {
+  text-wrap: pretty;
+}
+
+.graphic section p + p {
+  margin-top: 14px;
+}
+
+.graphic section img {
+  width: 100%;
+  max-width: 220px;
+  border-radius: 6px;
+}
+
+.graphic section .graphic-end {
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.blocks {
   display: flex;
   gap: 3px;
   height: 46px;
 }
 
-.bb-blocks i {
+.blocks i {
   flex: 4;
   display: grid;
   place-items: center;
@@ -195,20 +212,18 @@ nav :is(a, button):hover {
   font-weight: 600;
 }
 
-.bb-blocks .bb-five,
-.bb-blocks .bb-total {
+.blocks .solid {
   flex: 5;
   background: #0060ab;
   color: #fff;
 }
 
-.bb-step {
-  margin-bottom: 18px;
+.step {
   font-size: 14px;
   color: #5d6065;
 }
 
-.bb-step b {
+.step b {
   display: block;
   font-size: 20px;
   font-weight: 500;
@@ -216,26 +231,33 @@ nav :is(a, button):hover {
   color: #16181b;
 }
 
-.bb-story {
-  text-wrap: balance;
-  margin-bottom: 14px;
+.code {
+  align-self: start;
+  padding: 7px 14px;
+  border-radius: 6px;
+  background: #fff;
+  color: #c93408;
+  font-size: 22px;
+  font-weight: 700;
 }
 
-.bb-answer {
-  margin-top: auto;
-  padding-top: 20px;
-  font-size: 26px;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1;
+.chip {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #34415c;
+  color: #b9d0f8;
 }
 
 @container (min-width: 540px) {
-  .bb-cards {
+  .graphic-title {
+    font-size: 44px;
+  }
+
+  .graphic-cards {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .bb section {
+  .graphic section {
     min-height: 370px;
   }
 }
