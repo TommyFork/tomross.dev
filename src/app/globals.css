@@ -134,9 +134,17 @@ nav :is(a, button):hover {
 }
 
 .graphic figcaption {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
+}
+
+.graphic figcaption strong {
+  display: block;
+  margin-top: 4px;
   color: var(--ink);
+  font-size: 36px;
   font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
 }
 
 .panels {
@@ -151,12 +159,131 @@ nav :is(a, button):hover {
   flex-direction: column;
 }
 
-.stumped-cards {
-  width: 100%;
+/* Stumped: the original card, drawn at 886 units wide */
+.st-cards {
+  display: grid;
+  grid-auto-columns: 78%;
+  grid-auto-flow: column;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.st-frame {
+  container-type: inline-size;
+  scroll-snap-align: start;
+}
+
+.st-card {
+  --u: calc(100cqw / 886);
+  position: relative;
+  aspect-ratio: 886 / 1242;
+  border: calc(9 * var(--u)) solid #0076d2;
+  box-shadow: inset 0 0 0 0.5px #0076d2;
+  color: #fff;
+  font-weight: 300;
+}
+
+.st-gomez {
+  background: linear-gradient(135deg, #00b5fc, #00a3f2 50%, #0095ea);
+}
+
+.st-smith {
+  background: linear-gradient(135deg, #434448, #2a2b2e 50%, #0e0f10);
+}
+
+.st-good {
+  background: linear-gradient(
+    135deg,
+    #f5c6bb,
+    #e8604a 49.5%,
+    #ee2d00 50.5%,
+    #ff6200 78%,
+    #dc3d00
+  );
+}
+
+.st-card > * {
+  position: absolute;
+  left: calc(33 * var(--u));
+  white-space: nowrap;
+}
+
+.st-photo {
+  top: calc(34 * var(--u));
+  width: calc(806 * var(--u));
+  height: calc(638 * var(--u));
+  border-radius: calc(28 * var(--u));
+}
+
+.st-points {
+  top: calc(34 * var(--u));
+  left: calc(695 * var(--u));
+  width: calc(144 * var(--u));
+  height: calc(114 * var(--u));
+  border-radius: 0 calc(28 * var(--u)) 0 calc(28 * var(--u));
+  background: #e2e2e5;
+  color: #414246;
+  font-size: calc(84 * var(--u));
+  font-weight: 700;
+  line-height: calc(106 * var(--u));
+  text-align: center;
+}
+
+.st-name {
+  top: calc(718 * var(--u));
+  font-size: calc(102 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.st-role {
+  top: calc(826 * var(--u));
+  font-size: calc(56 * var(--u));
+  font-style: italic;
+  line-height: 1.1;
+  -webkit-text-stroke: calc(0.7 * var(--u)) currentColor;
+}
+
+.st-card .st-riddle {
+  top: calc(894 * var(--u));
+  width: calc(700 * var(--u));
+  font-size: calc(46 * var(--u));
+  line-height: calc(53.5 * var(--u));
+  white-space: pre-line;
+  -webkit-text-stroke: calc(0.7 * var(--u)) currentColor;
+}
+
+.st-beta {
+  top: calc(722 * var(--u));
+  left: calc(740 * var(--u));
+  color: rgb(255 255 255 / 0.3);
+  font-size: calc(97 * var(--u));
+  font-weight: 700;
+  line-height: 1.1;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.st-logo {
+  top: calc(1148 * var(--u));
+  width: calc(209 * var(--u));
   height: auto;
-  max-height: 72vh;
-  object-fit: contain;
-  object-position: left;
+}
+
+.st-code {
+  bottom: 0;
+  left: calc(314 * var(--u));
+  width: calc(238 * var(--u));
+  height: calc(84 * var(--u));
+  border-radius: calc(32 * var(--u)) calc(32 * var(--u)) 0 0;
+  background: #0076d2;
+  color: #fecf02;
+  font-size: calc(47 * var(--u));
+  font-weight: 700;
+  line-height: calc(88 * var(--u));
+  text-align: center;
 }
 
 /* BrightBook: worksheet pages */
@@ -506,7 +633,15 @@ nav :is(a, button):hover {
   }
 
   .panels > div {
-    min-height: 390px;
+    min-height: 370px;
+  }
+
+  .st-cards {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .graphic figcaption strong {
+    font-size: 44px;
   }
 
   .bb-sheet {

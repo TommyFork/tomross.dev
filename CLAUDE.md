@@ -30,6 +30,6 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 - `src/app/page.tsx` — Bio, project list, contact links
 - `src/app/globals.css` — Layout, preview behavior, project graphic styles
-- `src/components/ProjectGraphics.tsx` — One graphic per project: a plain title over UI rebuilt from that product's own styles and copy
+- `src/components/ProjectGraphics.tsx` — One graphic per project: a caption and large title over UI rebuilt from that product's own styles and copy
 - `src/components/EmailLink.tsx` — Click-to-reveal email
 - `public/projects/` — Project preview images

@@ -1,17 +1,29 @@
 import Image from "next/image";
-import { Geist, Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Geist, Inter, JetBrains_Mono, Lato, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 
 // The products' own typefaces, colors and copy, so each graphic looks like the real thing.
 const geist = Geist({ subsets: ["latin"] });
 const inter = Inter({ subsets: ["latin"] });
+const lato = Lato({ subsets: ["latin"], weight: ["300", "700"], style: ["normal", "italic"] });
 const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"] });
 const newsreader = Newsreader({ subsets: ["latin"] });
 
-function Graphic({ title, children }: { title: string; children: ReactNode }) {
+function Graphic({
+  caption,
+  title,
+  children,
+}: {
+  caption: string;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <figure className="graphic">
-      <figcaption>{title}</figcaption>
+      <figcaption>
+        <span>{caption}</span>
+        <strong>{title}</strong>
+      </figcaption>
       {children}
     </figure>
   );
@@ -39,14 +51,14 @@ const ICONS = {
 };
 
 /** A page from BrightBook's worksheet editor. */
-function Worksheet({ children }: { children: ReactNode }) {
+function Worksheet({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="bb-sheet">
       <p className="bb-name">
         <span>Name</span>
         <span>Date</span>
       </p>
-      <p className="bb-heading">Two-step equations</p>
+      <p className="bb-heading">{title}</p>
       <p className="bb-equation">3x + 5 = 17</p>
       {children}
     </div>
@@ -67,9 +79,9 @@ function Blocks({ x }: { x: string }) {
 
 export function BrightBookGraphic() {
   return (
-    <Graphic title="One problem, taught three ways">
+    <Graphic caption="One problem, taught three ways" title="3x + 5 = 17">
       <div className={`panels ${geist.className}`}>
-        <Worksheet>
+        <Worksheet title="With a picture">
           <p>Both bars are the same length. How long is each x?</p>
           <div>
             <Blocks x="x" />
@@ -79,7 +91,7 @@ export function BrightBookGraphic() {
           </div>
           <p className="bb-answer">x =</p>
         </Worksheet>
-        <Worksheet>
+        <Worksheet title="Step by step">
           <ol>
             <li>
               Subtract 5 from both sides.
@@ -92,7 +104,7 @@ export function BrightBookGraphic() {
           </ol>
           <p className="bb-answer">x =</p>
         </Worksheet>
-        <Worksheet>
+        <Worksheet title="As a story">
           <p>
             A taxi costs $5 to get in, plus $3 for every mile. Your ride came to $17. How many miles
             did you go?
@@ -109,23 +121,73 @@ export function BrightBookGraphic() {
   );
 }
 
+// Every position and size in the card's CSS is measured from the original card.
+const STUMPED_CARDS = [
+  {
+    id: "good",
+    name: "Mrs. Good",
+    role: "Secretary",
+    riddle:
+      "I hold the answer...\nPatience and understanding are a priority in my position...",
+    code: "ui8BDc",
+  },
+  {
+    id: "smith",
+    name: "Dr. Smith",
+    role: "Principal",
+    riddle:
+      "If you mix up the letters in\n\"Philosophical Grinch\" you'll\nknow this person's occupation.",
+    code: "YLS5tR",
+  },
+  {
+    id: "gomez",
+    name: "Mrs. Gomez",
+    role: "Science",
+    riddle:
+      "This teacher rolls with a horn on her cart, and she teaches about body parts. You can hear her from down the hall, we...",
+    code: "XyO6gM",
+  },
+];
+
 export function StumpedGraphic() {
   return (
-    <Graphic title="Faculty trading cards">
-      <Image
-        className="stumped-cards"
-        src="/projects/stumped-cards.webp"
-        alt="Three Stumped cards. Each has a staff member's photo, name, role, a riddle about them and a code."
-        width={1500}
-        height={1318}
-      />
+    <Graphic caption="Trading cards with a riddle on each one" title="Guess the teacher">
+      <div className={`st-cards ${lato.className}`}>
+        {STUMPED_CARDS.map((card) => (
+          <div key={card.id} className="st-frame">
+            <div className={`st-card st-${card.id}`}>
+              <Image
+                className="st-photo"
+                src={`/projects/stumped-${card.id}.webp`}
+                alt=""
+                width={720}
+                height={570}
+                loading="eager"
+              />
+              <span className="st-points">10</span>
+              <p className="st-name">{card.name}</p>
+              <p className="st-role">{card.role}</p>
+              <p className="st-riddle">{card.riddle}</p>
+              <span className="st-beta">BETA 2020</span>
+              <Image
+                className="st-logo"
+                src="/projects/stumped-logo.webp"
+                alt="Stumped"
+                width={480}
+                height={136}
+              />
+              <span className="st-code">{card.code}</span>
+            </div>
+          </div>
+        ))}
+      </div>
     </Graphic>
   );
 }
 
 export function TextdropGraphic() {
   return (
-    <Graphic title="Burn after read">
+    <Graphic caption="Encrypted text that deletes itself once it’s read" title="Burn after read">
       <div className={`panels ${jetBrainsMono.className}`}>
         <div className="td-panel">
           <p className="td-text">
@@ -175,7 +237,7 @@ export function ZenpadGraphic() {
   const snippet = "Be direct and concise. Lead with the answer, then only the detail that matters.";
   const ui = inter.className;
   return (
-    <Graphic title="Reusable snippets">
+    <Graphic caption="Type @ to drop saved text into a note" title="Reusable snippets">
       <div className={`panels ${newsreader.className}`}>
         <div className="zp-page">
           <p className={`zp-name ${ui}`}>
