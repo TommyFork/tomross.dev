@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 // The products' own typefaces, colors and copy, so each graphic looks like the real thing.
 const geist = Geist({ subsets: ["latin"] });
 const inter = Inter({ subsets: ["latin"] });
-const lato = Lato({ subsets: ["latin"], weight: ["300", "700"], style: ["normal", "italic"] });
+const lato = Lato({ subsets: ["latin"], weight: ["300", "400", "700"], style: ["normal", "italic"] });
 const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"] });
 const newsreader = Newsreader({ subsets: ["latin"] });
 
@@ -121,65 +121,76 @@ export function BrightBookGraphic() {
   );
 }
 
-// Every position and size in the card's CSS is measured from the original card.
-const STUMPED_CARDS = [
-  {
-    id: "good",
-    name: "Mrs. Good",
-    role: "Secretary",
-    riddle:
-      "I hold the answer...\nPatience and understanding are a priority in my position...",
-    code: "ui8BDc",
-  },
-  {
-    id: "smith",
-    name: "Dr. Smith",
-    role: "Principal",
-    riddle:
-      "If you mix up the letters in\n\"Philosophical Grinch\" you'll\nknow this person's occupation.",
-    code: "YLS5tR",
-  },
-  {
-    id: "gomez",
-    name: "Mrs. Gomez",
-    role: "Science",
-    riddle:
-      "This teacher rolls with a horn on her cart, and she teaches about body parts. You can hear her from down the hall, we...",
-    code: "XyO6gM",
-  },
+// Sample names and scores.
+const LEADERBOARD = [
+  { name: "Maya R.", points: 140 },
+  { name: "Jordan K.", points: 130 },
+  { name: "You", points: 120 },
+  { name: "Sam T.", points: 110 },
+  { name: "Priya S.", points: 90 },
+  { name: "Leo M.", points: 80 },
 ];
 
 export function StumpedGraphic() {
   return (
-    <Graphic caption="Trading cards with a riddle on each one" title="Guess the teacher">
+    <Graphic caption="Riddles, trading cards and a school leaderboard" title="Guess the teacher">
       <div className={`st-cards ${lato.className}`}>
-        {STUMPED_CARDS.map((card) => (
-          <div key={card.id} className="st-frame">
-            <div className={`st-card st-${card.id}`}>
-              <Image
-                className="st-photo"
-                src={`/projects/stumped-${card.id}.webp`}
-                alt=""
-                width={720}
-                height={570}
-                loading="eager"
-              />
-              <span className="st-points">10</span>
-              <p className="st-name">{card.name}</p>
-              <p className="st-role">{card.role}</p>
-              <p className="st-riddle">{card.riddle}</p>
-              <span className="st-beta">BETA 2020</span>
-              <Image
-                className="st-logo"
-                src="/projects/stumped-logo.webp"
-                alt="Stumped"
-                width={480}
-                height={136}
-              />
-              <span className="st-code">{card.code}</span>
-            </div>
+        <div className="st-frame">
+          <div className="st-card st-panel">
+            <p className="st-heading">Riddle</p>
+            <p className="st-question">
+              This teacher rolls with a horn on her cart, and she teaches about body parts.
+            </p>
+            <p className="st-guess">
+              <span>Your guess</span>
+              Mrs. Gomez
+            </p>
+            <p className="st-button">Guess</p>
           </div>
-        ))}
+        </div>
+        <div className="st-frame">
+          {/* Every position and size here is measured from the original card. */}
+          <div className="st-card st-gomez">
+            <Image
+              className="st-photo"
+              src="/projects/stumped-gomez.webp"
+              alt=""
+              width={720}
+              height={570}
+              loading="eager"
+            />
+            <span className="st-points">10</span>
+            <p className="st-name">Mrs. Gomez</p>
+            <p className="st-role">Science</p>
+            <p className="st-riddle">
+              This teacher rolls with a horn on her cart, and she teaches about body parts. You can
+              hear her from down the hall, we...
+            </p>
+            <span className="st-beta">BETA 2020</span>
+            <Image
+              className="st-logo"
+              src="/projects/stumped-logo.webp"
+              alt="Stumped"
+              width={480}
+              height={136}
+            />
+            <span className="st-code">XyO6gM</span>
+          </div>
+        </div>
+        <div className="st-frame">
+          <div className="st-card st-panel">
+            <p className="st-heading">Leaderboard</p>
+            <ol className="st-ranks">
+              {LEADERBOARD.map(({ name, points }, index) => (
+                <li key={name} className={name === "You" ? "st-you" : undefined}>
+                  <span>{index + 1}</span>
+                  {name}
+                  <b>{points}</b>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </div>
     </Graphic>
   );
