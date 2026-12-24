@@ -49,14 +49,21 @@ export default function Home() {
     <main>
       <h1>Tommy Ross</h1>
       <div className="bio">
+        <p>I&rsquo;m a software engineer and product builder in Boston.</p>
         <p>
-          I&rsquo;m a software engineer and builder based in Boston. I work at{" "}
-          <a href="https://belisar.com/">Belisar</a>, where I build AI-native software for federal
-          defense procurement. Before that I was at <a href="https://www.vendr.com/">Vendr</a>.
+          I work at <a href="https://belisar.com/">Belisar</a>, where I build AI-native software for
+          the Pentagon. My work centers on Belisar&rsquo;s government product, an AI-native
+          acquisition suite for federal procurement.
         </p>
         <p>
-          I started coding in middle school by building Minecraft plugins for my friends. I also
-          love my dog, getting out in nature, and trying new food.
+          Before that, I built AI agents at <a href="https://www.vendr.com/">Vendr</a> that
+          autonomously negotiated enterprise software deals. In college, I founded BrightBook, a
+          platform that personalizes lessons for each student, which was piloted in Boston Public
+          Schools.
+        </p>
+        <p>
+          I think a lot about self-improving software, what changes when compute is abundant, and
+          what past technological revolutions can teach us about this one.
         </p>
       </div>
 

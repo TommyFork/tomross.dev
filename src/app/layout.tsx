@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s — Tommy Ross",
   },
   description:
-    "I'm Tommy Ross, a software engineer and builder based in Boston.",
+    "I'm Tommy Ross, a software engineer and product builder in Boston.",
   keywords: [
     "Tommy Ross",
     "Full-stack engineer",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Tommy Ross — Software Engineer",
     description:
-      "Software engineer and builder based in Boston.",
+      "Software engineer and product builder in Boston.",
     url: "https://tomross.dev",
     siteName: "Tommy Ross",
     type: "website",
