@@ -1,42 +1,62 @@
 import Image from "next/image";
-import { DM_Sans, JetBrains_Mono, Lato, Newsreader } from "next/font/google";
+import { Geist, Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 
-// Each graphic is set in its product's own typeface.
-const dmSans = DM_Sans({ subsets: ["latin"] });
-const lato = Lato({ subsets: ["latin"], weight: ["400", "700"] });
+// The products' own typefaces, colors and copy, so each graphic looks like the real thing.
+const geist = Geist({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"] });
 const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"] });
 const newsreader = Newsreader({ subsets: ["latin"] });
 
-type GraphicProps = { font: string; caption: string; title: string; children: ReactNode };
-
-/** One idea as a headline, then three cards that walk through it. */
-function Graphic({ font, caption, title, children }: GraphicProps) {
+function Graphic({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className={`graphic ${font}`}>
-      <p className="graphic-caption">{caption}</p>
-      <p className="graphic-title">{title}</p>
-      <div className="graphic-cards">{children}</div>
-    </div>
+    <figure className="graphic">
+      <figcaption>{title}</figcaption>
+      {children}
+    </figure>
   );
 }
 
-type CardProps = { title: string; color: string; end?: ReactNode; children: ReactNode };
-
-function Card({ title, color, end, children }: CardProps) {
+/** A Phosphor icon, as used in textdrop.sh. */
+function Icon({ d, size = 16 }: { d: string; size?: number }) {
   return (
-    <section className={color}>
-      <h3>{title}</h3>
+    <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
+const ICONS = {
+  fire: "M143.38,17.85a8,8,0,0,0-12.63,3.41l-22,60.41L84.59,58.26a8,8,0,0,0-11.93.89C51,87.53,40,116.08,40,144a88,88,0,0,0,176,0C216,84.55,165.21,36,143.38,17.85Zm40.51,135.49a57.6,57.6,0,0,1-46.56,46.55A7.65,7.65,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z",
+  arrowUp:
+    "M208.49,120.49a12,12,0,0,1-17,0L140,69V216a12,12,0,0,1-24,0V69L64.49,120.49a12,12,0,0,1-17-17l72-72a12,12,0,0,1,17,0l72,72A12,12,0,0,1,208.49,120.49Z",
+  clock:
+    "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z",
+  lock: "M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z",
+  copy: "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
+  fileDashed:
+    "M80,224a8,8,0,0,1-8,8H56a16,16,0,0,1-16-16V184a8,8,0,0,1,16,0v32H72A8,8,0,0,1,80,224ZM216,88v48a8,8,0,0,1-16,0V96H152a8,8,0,0,1-8-8V40H120a8,8,0,0,1,0-16h32a8,8,0,0,1,5.66,2.34l56,56A8,8,0,0,1,216,88Zm-56-8h28.69L160,51.31ZM80,24H56A16,16,0,0,0,40,40V64a8,8,0,0,0,16,0V40H80a8,8,0,0,0,0-16ZM208,168a8,8,0,0,0-8,8v40h-8a8,8,0,0,0,0,16h8a16,16,0,0,0,16-16V176A8,8,0,0,0,208,168ZM48,152a8,8,0,0,0,8-8V104a8,8,0,0,0-16,0v40A8,8,0,0,0,48,152Zm104,64H112a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16Z",
+};
+
+/** A page from BrightBook's worksheet editor. */
+function Worksheet({ children }: { children: ReactNode }) {
+  return (
+    <div className="bb-sheet">
+      <p className="bb-name">
+        <span>Name</span>
+        <span>Date</span>
+      </p>
+      <p className="bb-heading">Two-step equations</p>
+      <p className="bb-equation">3x + 5 = 17</p>
       {children}
-      {end && <p className="graphic-end">{end}</p>}
-    </section>
+    </div>
   );
 }
 
 /** 3x + 5 drawn as blocks, each as wide as its value once x = 4. */
 function Blocks({ x }: { x: string }) {
   return (
-    <div className="blocks">
+    <div className="bb-blocks">
       <i>{x}</i>
       <i>{x}</i>
       <i>{x}</i>
@@ -47,103 +67,146 @@ function Blocks({ x }: { x: string }) {
 
 export function BrightBookGraphic() {
   return (
-    <Graphic font={dmSans.className} caption="One problem, taught three ways" title="3x + 5 = 17">
-      <Card title="With a picture" color="bg-[#0099ff] text-white" end="x = 4">
-        <Blocks x="x" />
-        <div className="blocks mt-[3px]">
-          <i className="solid">17</i>
-        </div>
-        <div className="mt-6">
-          <Blocks x="4" />
-        </div>
-      </Card>
-      <Card title="Step by step" color="bg-[#f3f3ef] text-[#16181b]" end="x = 4">
-        <p className="step">
-          Subtract 5 from both sides
-          <b>3x = 12</b>
-        </p>
-        <p className="step">
-          Divide both sides by 3<b>x = 12 ÷ 3</b>
-        </p>
-      </Card>
-      <Card title="As a story" color="bg-[#26282c] text-[#ecebe6]" end="x = 4">
-        <p>A taxi costs $5 to get in, plus $3 for every mile.</p>
-        <p>Your ride came to $17. How many miles did you go?</p>
-      </Card>
+    <Graphic title="One problem, taught three ways">
+      <div className={`panels ${geist.className}`}>
+        <Worksheet>
+          <p>Both bars are the same length. How long is each x?</p>
+          <div>
+            <Blocks x="x" />
+            <div className="bb-blocks">
+              <i className="solid">17</i>
+            </div>
+          </div>
+          <p className="bb-answer">x =</p>
+        </Worksheet>
+        <Worksheet>
+          <ol>
+            <li>
+              Subtract 5 from both sides.
+              <b>3x = 12</b>
+            </li>
+            <li>
+              Divide both sides by 3.
+              <b>x = 12 ÷ 3</b>
+            </li>
+          </ol>
+          <p className="bb-answer">x =</p>
+        </Worksheet>
+        <Worksheet>
+          <p>
+            A taxi costs $5 to get in, plus $3 for every mile. Your ride came to $17. How many miles
+            did you go?
+          </p>
+          <div className="bb-lines">
+            <hr />
+            <hr />
+            <hr />
+          </div>
+          <p className="bb-answer">x =</p>
+        </Worksheet>
+      </div>
     </Graphic>
   );
 }
 
 export function StumpedGraphic() {
   return (
-    <Graphic font={lato.className} caption="Every teacher, hidden in a riddle" title="Who is it?">
-      <Card title="Solve the riddle" color="bg-[#26282c] text-[#ecebe6]" end="???">
-        <p>This teacher rolls with a horn on her cart, and she teaches about body parts.</p>
-        <p>You can hear her from down the hall&hellip;</p>
-      </Card>
-      <Card title="Find the teacher" color="bg-[#0099f0] text-white" end="Mrs. Gomez">
-        <Image
-          src="/projects/stumped-gomez.webp"
-          alt="Mrs. Gomez, a science teacher"
-          width={520}
-          height={520}
-        />
-      </Card>
-      <Card title="Collect the card" color="bg-[#d93d12] text-white" end="+10 points">
-        <p>Enter the code on her card.</p>
-        <p className="code">XyO6gM</p>
-      </Card>
+    <Graphic title="Faculty trading cards">
+      <Image
+        className="stumped-cards"
+        src="/projects/stumped-cards.webp"
+        alt="Three Stumped cards. Each has a staff member's photo, name, role, a riddle about them and a code."
+        width={1500}
+        height={1318}
+      />
     </Graphic>
   );
 }
 
 export function TextdropGraphic() {
   return (
-    <Graphic
-      font={jetBrainsMono.className}
-      caption="A secret that can’t be read twice"
-      title="One link, one read"
-    >
-      <Card title="Write it" color="bg-[#141c33] text-[#dfe6fa]" end="Encrypted">
-        <p>The gate code is 4471.</p>
-        <p>Use the side door, not the front.</p>
-      </Card>
-      <Card title="Send the link" color="bg-[#2f62f0] text-white" end="Opened">
-        <p>
-          textdrop.sh/
-          <wbr />
-          k7Qm#x9Tf2b
-        </p>
-        <p>The part after # unlocks it, and never reaches the server.</p>
-      </Card>
-      <Card
-        title="It’s gone"
-        color="border border-dashed border-[#4a4e5c] text-[#8d92a3]"
-        end="Deleted"
-      >
-        <p>Anyone who tries the link again finds nothing.</p>
-      </Card>
+    <Graphic title="Burn after read">
+      <div className={`panels ${jetBrainsMono.className}`}>
+        <div className="td-panel">
+          <p className="td-text">
+            The gate code is 4471.
+            <br />
+            Use the side door.
+          </p>
+          <div className="td-dock">
+            <span className="td-expiry">
+              <Icon d={ICONS.clock} /> 1d
+            </span>
+            <span className="td-burn">
+              <Icon d={ICONS.fire} size={18} />
+            </span>
+            <span className="td-drop">
+              <Icon d={ICONS.arrowUp} size={18} />
+            </span>
+          </div>
+        </div>
+        <div className="td-panel">
+          <p className="td-title">Ready to share</p>
+          <p className="td-link">
+            https://textdrop.sh/ V1StGXR8_Z<b>#jXSQ95vQCQsn2hrp4fA3y7NYNDEwWXwzx9SNmgiX2sE</b>
+          </p>
+          <p className="td-encrypted">
+            <Icon d={ICONS.lock} size={13} /> Encrypted
+          </p>
+          <span className="td-copy">
+            <Icon d={ICONS.copy} /> Copy
+          </span>
+        </div>
+        <div className="td-panel td-missing">
+          <span className="td-tile">
+            <Icon d={ICONS.fileDashed} size={22} />
+          </span>
+          <p className="td-status">Paste not found</p>
+          <p className="td-note">
+            This paste doesn&rsquo;t exist, has expired, or was burned after reading.
+          </p>
+        </div>
+      </div>
     </Graphic>
   );
 }
 
 export function ZenpadGraphic() {
   const snippet = "Be direct and concise. Lead with the answer, then only the detail that matters.";
+  const ui = inter.className;
   return (
-    <Graphic font={`${newsreader.className} graphic-serif`} caption="Write it once, reuse it anywhere" title="@tone">
-      <Card title="Save a snippet" color="bg-[#f5f3ec] text-[#2a2824]" end="@tone">
-        <p>{snippet}</p>
-      </Card>
-      <Card title="Drop it in a note" color="bg-[#2b2924] text-[#ece8de]" end="Type @">
-        <p>Summarize this thread for the team.</p>
-        <p>
-          <span className="chip">@tone</span>
-        </p>
-      </Card>
-      <Card title="Copy it filled in" color="bg-[#a9c4f2] text-[#14213b]" end="⌘ Enter">
-        <p>Summarize this thread for the team.</p>
-        <p>{snippet}</p>
-      </Card>
+    <Graphic title="Reusable snippets">
+      <div className={`panels ${newsreader.className}`}>
+        <div className="zp-page">
+          <p className={`zp-name ${ui}`}>
+            <span>@</span>tone
+          </p>
+          <p className={`zp-meta ${ui}`}>Used in 1 note.</p>
+          <p>{snippet}</p>
+        </div>
+        <div className="zp-page">
+          <p className="zp-heading">
+            <span>#</span> Thread summary
+          </p>
+          <p>Summarize this thread for the team.</p>
+          <p>
+            <span className={`zp-chip ${ui}`}>@tone</span>
+          </p>
+        </div>
+        <div className="zp-page">
+          <p className="zp-heading">Thread summary</p>
+          <p>Summarize this thread for the team.</p>
+          <p>
+            <span className="zp-filled">{snippet}</span>
+          </p>
+          <span className={`zp-copy ${ui}`}>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+              <path d="M9 9.5A1.5 1.5 0 0 1 10.5 8h8A1.5 1.5 0 0 1 20 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 18.5zM15 8V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H9" />
+            </svg>
+            Copy
+          </span>
+        </div>
+      </div>
     </Graphic>
   );
 }
