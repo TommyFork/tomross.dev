@@ -20,11 +20,11 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Routing**: One page, `/`. Old routes (`/about`, `/contact`, `/portfolio`) redirect to it in `public/_redirects`.
 
-**Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse on wide screens, hovering or focusing a project shows its preview beside the text; elsewhere previews sit inline under each project. This is CSS only (`globals.css`).
+**Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse on wide screens, hovering or focusing a project shows its preview beside the text; elsewhere previews sit inline under each project. `ProjectHover` marks the open project with `data-active`, and `globals.css` does the rest. Any element with `data-project="<id>"` opens that project, and the preview stays open while the pointer is on it.
 
-**Bio links**: Belisar and Vendr show a logo popover on hover or focus (`Company` in `page.tsx`). The BrightBook link shows the BrightBook preview. Both are CSS only.
+**Bio links**: Belisar and Vendr show a logo popover on hover or focus (`Company` in `page.tsx`). This is CSS only. The BrightBook link opens the BrightBook preview.
 
-**Server vs Client**: Everything is a server component except `EmailLink`.
+**Server vs Client**: Everything is a server component except `EmailLink` and `ProjectHover`.
 
 **Email Protection**: `EmailLink` renders the address only after a click, so it is never in the served HTML.
 
@@ -33,6 +33,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 - `src/app/page.tsx` — Bio, project list, contact links
 - `src/app/globals.css` — Layout, preview behavior, project graphic styles
 - `src/components/ProjectGraphics.tsx` — One graphic per project: a caption and large title over UI rebuilt from that product's own styles and copy, then a short description and any awards
+- `src/components/ProjectHover.tsx` — Opens and closes previews on hover and focus
 - `src/components/EmailLink.tsx` — Click-to-reveal email
 - `public/logos/` — Company and award logos
 - `public/projects/` — Project preview images

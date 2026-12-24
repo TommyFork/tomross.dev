@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import EmailLink from "@/components/EmailLink";
+import ProjectHover from "@/components/ProjectHover";
 import {
   BrightBookGraphic,
   StumpedGraphic,
@@ -100,7 +101,9 @@ export default function Home() {
             Helps companies see fair prices for software and negotiate better deals.
           </Company>{" "}
           that
-          autonomously negotiated enterprise software deals. In college, I founded <a href="#brightbook">BrightBook</a>, a
+          autonomously negotiated enterprise software deals. In college, I founded <a href="#brightbook" data-project="brightbook">
+            BrightBook
+          </a>, a
           platform that personalizes lessons for each student, which was piloted in Boston Public
           Schools.
         </p>
@@ -121,13 +124,17 @@ export default function Home() {
           return (
             <li key={id} id={id}>
               {href ? (
-                <a className="label" href={href}>
+                <a className="label" href={href} data-project={id}>
                   {label}
                 </a>
               ) : (
-                <div className="label">{label}</div>
+                <div className="label" data-project={id}>
+                  {label}
+                </div>
               )}
-              <div className="preview">{preview}</div>
+              <div className="preview">
+                <div data-project={id}>{preview}</div>
+              </div>
             </li>
           );
         })}
@@ -138,6 +145,7 @@ export default function Home() {
         <a href="https://github.com/TommyFork">GitHub</a>
         <a href="https://www.linkedin.com/in/rosstommy/">LinkedIn</a>
       </nav>
+      <ProjectHover />
     </main>
   );
 }
