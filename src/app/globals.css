@@ -167,6 +167,13 @@ nav :is(a, button):hover {
   }
 }
 
+/* Short windows: scale the graphic down so all of it fits. */
+@media (min-width: 1240px) and (hover: hover) and (max-height: 760px) {
+  .graphic {
+    zoom: 0.82;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .preview,
   .label,
@@ -194,6 +201,38 @@ nav :is(a, button):hover {
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1.15;
+}
+
+/* What the project is, and what came of it. */
+.about {
+  display: grid;
+  gap: 18px 12px;
+  margin-top: 22px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.about p {
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.about ul {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.about img {
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.about .about-logo {
+  width: 180px;
+  border-radius: 0;
+  filter: brightness(2.1) saturate(0.8); /* its navy is too dark for this page */
 }
 
 .panels {
@@ -758,8 +797,18 @@ nav :is(a, button):hover {
     min-height: 370px;
   }
 
-  .st-cards {
-    grid-auto-columns: minmax(0, 1fr);
+  .st-cards,
+  .about {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .about > :is(p, div) {
+    grid-column: span 2;
+    padding-left: 6px;
+  }
+
+  .about > p {
+    padding-left: 0;
   }
 
   .graphic figcaption strong {

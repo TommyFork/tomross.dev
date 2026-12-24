@@ -12,10 +12,12 @@ const newsreader = Newsreader({ subsets: ["latin"] });
 function Graphic({
   caption,
   title,
+  about,
   children,
 }: {
   caption: string;
   title: string;
+  about: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -25,6 +27,7 @@ function Graphic({
         <strong>{title}</strong>
       </figcaption>
       {children}
+      <div className="about">{about}</div>
     </figure>
   );
 }
@@ -79,7 +82,33 @@ function Blocks({ x }: { x: string }) {
 
 export function BrightBookGraphic() {
   return (
-    <Graphic caption="One problem, taught three ways" title="3x + 5 = 17">
+    <Graphic
+      caption="One problem, taught three ways"
+      title="3x + 5 = 17"
+      about={
+        <>
+          <Image
+            src="/projects/brightbook-check.webp"
+            alt="Tommy holding a $10,000 check made out to BrightBook at BU's New Venture Competition"
+            width={1000}
+            height={675}
+            loading="eager"
+          />
+          <div>
+            <p>
+              BrightBook helped teachers build lessons that adapted to each student and classroom.
+              It was acquired and merged into DesignMy Education in September 2025.
+            </p>
+            <ul>
+              <li>2nd of 160 startups in BU&rsquo;s 2025 New Venture Competition</li>
+              <li>Over $20K raised in non-dilutive funding</li>
+              <li>Piloted in Boston Public Schools</li>
+              <li>Spoke on an NYU Shanghai panel about the future of AI in education</li>
+            </ul>
+          </div>
+        </>
+      }
+    >
       <div className={`panels ${geist.className}`}>
         <Worksheet title="With a picture">
           <p>Both bars are the same length. How long is each x?</p>
@@ -133,7 +162,33 @@ const LEADERBOARD = [
 
 export function StumpedGraphic() {
   return (
-    <Graphic caption="Riddles, trading cards and a school leaderboard" title="Guess the teacher">
+    <Graphic
+      caption="Riddles, trading cards and a school leaderboard"
+      title="Guess the teacher"
+      about={
+        <>
+          <Image
+            className="about-logo"
+            src="/logos/nyssba.svg"
+            alt="New York State School Boards Association"
+            width={240}
+            height={112}
+            loading="eager"
+          />
+          <div>
+            <p>
+              Stumped turned a school&rsquo;s faculty into collectible cards. Students guessed the
+              teacher behind each riddle, earned points and competed on a school-wide leaderboard.
+            </p>
+            <ul>
+              <li>Named Champions of Change by the New York State School Boards Association</li>
+              <li>Over 700 students reached</li>
+              <li>Over 5,000 cards produced</li>
+            </ul>
+          </div>
+        </>
+      }
+    >
       <div className={`st-cards ${lato.className}`}>
         <div className="st-frame">
           <div className="st-card st-panel">
@@ -198,7 +253,16 @@ export function StumpedGraphic() {
 
 export function TextdropGraphic() {
   return (
-    <Graphic caption="Encrypted text that deletes itself once it’s read" title="Burn after read">
+    <Graphic
+      caption="Encrypted text that deletes itself once it’s read"
+      title="Burn after read"
+      about={
+        <p>
+          textdrop.sh is a pastebin that encrypts your text in the browser, so the server never sees
+          it. There&rsquo;s no account, and a drop can delete itself after one read.
+        </p>
+      }
+    >
       <div className={`panels ${jetBrainsMono.className}`}>
         <div className="td-panel">
           <p className="td-text">
@@ -248,7 +312,16 @@ export function ZenpadGraphic() {
   const snippet = "Be direct and concise. Lead with the answer, then only the detail that matters.";
   const ui = inter.className;
   return (
-    <Graphic caption="Type @ to drop saved text into a note" title="Reusable snippets">
+    <Graphic
+      caption="Type @ to drop saved text into a note"
+      title="Reusable snippets"
+      about={
+        <p>
+          Zenpad is a writing app that runs entirely in your browser, with no account and no server.
+          I built it for writing AI prompts, where the same text comes up again and again.
+        </p>
+      }
+    >
       <div className={`panels ${newsreader.className}`}>
         <div className="zp-page">
           <p className={`zp-name ${ui}`}>
