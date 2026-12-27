@@ -24,7 +24,9 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Bio links**: Belisar, Vendr and BrightBook show a logo popover on hover or focus (`Company` in `page.tsx`). This is CSS only. BrightBook also opens its preview.
 
-**Server vs Client**: Everything is a server component except `EmailLink`, `Machines` and `ProjectHover`.
+**Demos**: The textdrop.sh and Zenpad graphics are short loops of the product in use, a list of `STEPS` played by `useDemo`. They start over each time their project opens. Without JavaScript or with reduced motion they show one still step.
+
+**Server vs Client**: Everything is a server component except `EmailLink`, `Machines`, `ProjectHover` and the two demos.
 
 **Background**: `Machines` fills the empty space on desktop with machines from past technological revolutions, taking turns in order from a random start. Each is an entry in `MACHINES` with its own GLSL distance function, ray-marched and dithered to dots. To change machines, `machineRenderer.ts` reads back the dots of both and moves each one from its old place to its new one, by a short, direct path in a soft wave. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
 
@@ -35,6 +37,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 - `src/app/page.tsx` — Bio, project list, contact links
 - `src/app/globals.css` — Layout, preview behavior, project graphic styles
 - `src/components/ProjectGraphics.tsx` — One graphic per project: a caption and large title over UI rebuilt from that product's own styles and copy, then a short description and any awards
+- `src/components/TextdropDemo.tsx`, `ZenpadDemo.tsx` — The two demos, built from `useDemo.ts` and `DemoParts.tsx`
 - `src/components/ProjectHover.tsx` — Opens and closes previews on hover, focus and tap
 - `src/components/Machines.tsx` — Timing and pointer handling for the machines beside the text
 - `src/components/machines.glsl.ts` — The machines and their shaders

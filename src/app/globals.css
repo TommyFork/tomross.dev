@@ -667,72 +667,6 @@ nav :is(a, button):hover {
   letter-spacing: -0.02em;
 }
 
-.bb-equation {
-  padding: 9px 12px;
-  border-radius: 6px;
-  background: #e6f2ff;
-  color: #0066cc;
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.bb-blocks {
-  display: flex;
-  gap: 2px;
-  height: 33px;
-  margin-top: 2px;
-}
-
-.bb-blocks i {
-  flex: 4;
-  display: grid;
-  place-items: center;
-  border-radius: 3px;
-  background: #cce5ff;
-  color: #0066cc;
-  font-style: normal;
-  font-weight: 500;
-}
-
-.bb-blocks .solid {
-  flex: 5;
-  background: #0099ff;
-  color: #fff;
-}
-
-.bb-sheet ol {
-  display: grid;
-  gap: 11px;
-  padding-left: 17px;
-  list-style: decimal;
-}
-
-.bb-sheet li b {
-  display: block;
-  margin-top: 3px;
-  color: #1f2937;
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.bb-sheet u {
-  display: inline-block;
-  width: 26px;
-  border-bottom: 1px solid #6b7280;
-}
-
-.bb-hint {
-  padding: 8px 11px;
-  border-left: 3px solid #0099ff;
-  background: #f3f6fa;
-  font-size: 13px;
-}
-
-.bb-hint b {
-  color: #0066cc;
-  font-weight: 600;
-}
-
 .bb-lines {
   display: grid;
   gap: 21px;
@@ -743,9 +677,66 @@ nav :is(a, button):hover {
   border-color: #b6bbc3;
 }
 
+.bb-sheet table {
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.bb-sheet :is(th, td) {
+  width: 50%;
+  height: 26px;
+  border: 1px solid #b3d7ff;
+  font-size: 13px;
+}
+
+.bb-sheet th {
+  background: #e6f2ff;
+  color: #0066cc;
+  font-weight: 600;
+}
+
+.bb-graph {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.2;
+}
+
+.bb-graph .grid {
+  stroke: #e5e9ef;
+}
+
+.bb-graph .axis {
+  stroke: #6b7280;
+}
+
+.bb-graph .goal {
+  stroke: #0099ff;
+  stroke-dasharray: 4 3;
+}
+
+.bb-graph .line {
+  stroke: #0099ff;
+  stroke-width: 2.4;
+}
+
+.bb-graph circle {
+  fill: #0099ff;
+}
+
+.bb-graph text {
+  fill: #6b7280;
+  font-size: 10px;
+}
+
+.bb-graph .total {
+  fill: #0066cc;
+  font-weight: 600;
+}
+
 .bb-answer {
   align-self: start;
-  width: 96px;
+  width: 120px;
   margin-top: auto;
   padding-bottom: 3px;
   border-bottom: 1px solid #1f2937;
@@ -776,17 +767,106 @@ nav :is(a, button):hover {
   }
 }
 
-/* textdrop.sh: the editor, then the share screen */
+/* Demos that play while their project is open */
+.demo {
+  position: relative;
+}
+
+.demo-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate 0.55s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.25s 0.15s;
+}
+
+.demo-pointer[data-shown] {
+  opacity: 1;
+}
+
+.demo-pointer svg {
+  display: block;
+  fill: #fff;
+  stroke: #111;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5));
+}
+
+.demo-pointer[data-shown] svg {
+  animation: click 0.26s var(--click-at) both;
+  transform-origin: 0 0;
+}
+
+.demo-untyped {
+  visibility: hidden;
+}
+
+/* Something new that settles into place. */
+.td-arrive,
+.td-share,
+.zp-pop,
+.zp-chip,
+.zp-snippet {
+  animation: arrive 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+@keyframes click {
+  50% {
+    transform: scale(0.78);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* textdrop.sh: the sender's page, and the page their friend opens */
 .td-screens {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+
+.td-screens > div {
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.4s;
+}
+
+.td-friend[data-waiting] {
+  opacity: 0.45;
+}
+
+.td-who {
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-family: var(--font-schibsted);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .td-panel {
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  padding: 24px;
+  min-height: 330px;
+  padding: 22px;
   border: 1px solid oklch(1 0 0 / 0.1);
   border-top-color: oklch(1 0 0 / 0.26);
   border-radius: 26px;
@@ -798,15 +878,158 @@ nav :is(a, button):hover {
   font-size: 15px;
 }
 
-.td-text {
-  display: grid;
-  gap: 1.6em;
-  margin-bottom: 28px;
-  line-height: 1.75;
+.td-start {
+  margin: auto;
+  color: oklch(0.72 0 0);
+  font-size: 12px;
 }
 
-.td-text .caret {
-  background: oklch(0.62 0.21 264);
+.td-start i {
+  margin: 0 6px;
+  opacity: 0.4;
+}
+
+.td-start[data-hidden] {
+  visibility: hidden;
+}
+
+.td-target {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed oklch(1 0 0 / 0.35);
+  border-radius: 18px;
+  padding-bottom: 70px;
+  font-size: 13px;
+  animation: appear 0.25s 0.3s both;
+}
+
+.td-file {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 16px 34px rgb(0 0 0 / 0.6);
+  color: #1b1c22;
+  font-size: 13px;
+  white-space: nowrap;
+  animation: drag 1.3s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+/* Swings in from the side, hangs for a moment, and drops. */
+@keyframes drag {
+  from {
+    opacity: 0;
+    transform: translate(60%, 170%) rotate(14deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  60%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -30%) rotate(-5deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+
+.td-code {
+  margin-bottom: 20px;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.td-address {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  margin: -6px -6px 18px;
+  padding: 0 13px;
+  border-radius: 17px;
+  background: oklch(1 0 0 / 0.07);
+  color: oklch(0.72 0 0);
+  font-size: 11.5px;
+}
+
+.td-address em {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-message {
+  display: grid;
+  justify-items: center;
+  margin: auto;
+  font-size: 15px;
+  text-align: center;
+}
+
+.td-message p {
+  margin-top: 5px;
+  color: oklch(0.72 0 0);
+  font-size: 12.5px;
+}
+
+.td-tile {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: oklch(0.75 0.17 55 / 0.14);
+  color: oklch(0.78 0.16 55);
+}
+
+.td-view {
+  margin-top: 18px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: oklch(0.7 0.18 50);
+  color: #1b0f05;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.td-meta {
+  margin-top: auto;
+  color: oklch(0.65 0 0);
+  font-size: 11.5px;
+}
+
+.td-meta svg {
+  display: inline;
+  vertical-align: -1px;
+}
+
+.td-meta b,
+.td-dock .td-burning {
+  color: oklch(0.78 0.16 55);
+  font-weight: 400;
+}
+
+.td-dock .td-burning {
+  background: oklch(0.75 0.17 55 / 0.16);
+}
+
+.td-share {
+  margin: auto 0;
 }
 
 .td-dock {
@@ -847,6 +1070,10 @@ nav :is(a, button):hover {
   color: #fff;
 }
 
+.td-dock .td-drop[data-off] {
+  opacity: 0.35;
+}
+
 .td-title {
   font-size: 18px;
   font-weight: 600;
@@ -859,7 +1086,7 @@ nav :is(a, button):hover {
   border-radius: 12px;
   background: oklch(0.1 0.01 265);
   color: oklch(0.85 0 0);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -888,14 +1115,7 @@ nav :is(a, button):hover {
   font-weight: 500;
 }
 
-.td-qr {
-  width: 116px;
-  margin: 18px auto 0;
-  border-radius: 10px;
-  background: #fff;
-}
-
-/* Zenpad: its window, in the dark theme */
+/* Zenpad: its window in the dark theme, over the copies it makes */
 .zp-window {
   display: grid;
   overflow: hidden;
@@ -944,31 +1164,12 @@ nav :is(a, button):hover {
 }
 
 .zp-item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  padding: 7px 10px;
-  border-radius: 9px;
+  padding: 5px 10px;
+  border-radius: 8px;
 }
 
-.zp-kicker + .zp-item {
+.zp-item[data-current] {
   background: #252422;
-}
-
-.zp-item b {
-  font-weight: 500;
-}
-
-.zp-item span,
-.zp-item small {
-  color: #8d887e;
-  font-size: 11.5px;
-}
-
-.zp-item small {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .zp-snippet {
@@ -1029,8 +1230,121 @@ nav :is(a, button):hover {
   font-weight: 550;
 }
 
+.zp-line {
+  position: relative;
+}
+
+.zp-selected {
+  background: rgb(143 179 227 / 0.3);
+  animation: appear 0.3s both;
+}
+
+.zp-chip {
+  display: inline-block;
+}
+
+.zp-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  padding: 7px 12px;
+  border: 1px solid rgb(255 250 240 / 0.14);
+  border-radius: 9px;
+  background: #2a2927;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.5);
+  color: #e7e3db;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.zp-name {
+  color: #a6c4ec;
+  font-weight: 550;
+}
+
+.zp-list {
+  max-width: 100%;
+  overflow: hidden;
+  color: #8d887e;
+  text-overflow: ellipsis;
+}
+
+.zp-list b {
+  margin-right: 6px;
+  color: #a6c4ec;
+  font-weight: 550;
+}
+
+/* Each copy lands in its own slot, or on a pile when there's no room. */
+.zp-copies {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.zp-copies li {
+  min-height: 106px;
+  border: 1px dashed #33322f;
+  border-radius: 8px;
+}
+
+.zp-copies p {
+  height: calc(100% + 2px);
+  margin: -1px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #efece4;
+  color: #35332e;
+  font-size: 13px;
+  line-height: 1.5;
+  animation: land 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+.zp-copies mark {
+  border-radius: 2px;
+  background: #cfe0f6;
+  color: #23466f;
+}
+
+/* Copies fly down from the Copy button. */
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate(var(--from, 0), -230px) rotate(8deg) scale(0.4);
+  }
+}
+
 /* Phones: photos side by side, and worksheets in a row you swipe, like the Stumped cards. */
 @container (max-width: 539px) {
+  /* One page at a time: the sender's, then their friend's. */
+  .td-screens > div {
+    grid-area: 1 / 1;
+  }
+
+  .td-friend[data-waiting],
+  .td-screens:has(.td-friend:not([data-waiting])) > :first-child {
+    opacity: 0;
+  }
+
+  .zp-window {
+    min-height: 306px;
+    align-items: start;
+  }
+
+  .zp-copies li {
+    grid-area: 1 / 1;
+  }
+
+  .zp-copies li:nth-child(1) p {
+    rotate: -2deg;
+  }
+
+  .zp-copies li:nth-child(3) p {
+    rotate: 1.5deg;
+  }
+
   .about:has(img + img) {
     grid-template-columns: 1fr 1fr;
   }
@@ -1094,13 +1408,12 @@ nav :is(a, button):hover {
   }
 
   .td-screens {
-    grid-template-columns: 8fr 5fr;
-    min-height: 370px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .zp-window {
-    grid-template-columns: 196px 1fr;
-    min-height: 370px;
+    grid-template-columns: 180px 1fr;
+    min-height: 272px;
   }
 
   .zp-sidebar {
@@ -1108,9 +1421,20 @@ nav :is(a, button):hover {
   }
 
   .zp-note {
-    gap: 21px;
-    padding: 16px 40px 32px;
-    font-size: 21px;
+    padding: 0 36px 32px;
+    font-size: 20px;
+  }
+
+  .zp-copies {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .zp-copies li:nth-child(1) {
+    --from: 200%;
+  }
+
+  .zp-copies li:nth-child(2) {
+    --from: 100%;
   }
 
   .bb-sheet {
