@@ -6,7 +6,7 @@ const SWITCH_DELAY = 90;
 const CLOSE_DELAY = 400;
 
 /** Must match the side-by-side media query in globals.css. */
-const SIDE_BY_SIDE = "(min-width: 1000px) and (min-height: 560px) and (hover: hover)";
+export const SIDE_BY_SIDE = "(min-width: 1000px) and (min-height: 560px) and (hover: hover)";
 
 const projectOf = (target: EventTarget | null) => {
   const id = (target as Element | null)

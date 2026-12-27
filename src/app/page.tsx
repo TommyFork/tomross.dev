@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import EmailLink from "@/components/EmailLink";
+import Life from "@/components/Life";
 import ProjectHover from "@/components/ProjectHover";
 import {
   BrightBookGraphic,
@@ -75,6 +76,7 @@ function Company({
 export default function Home() {
   return (
     <main>
+      <Life />
       <h1>Tommy Ross</h1>
       <div className="bio">
         <p>I&rsquo;m a software engineer and product builder in Boston.</p>

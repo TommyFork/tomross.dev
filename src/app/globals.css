@@ -132,6 +132,10 @@ nav :is(a, button):hover {
   font-weight: 500;
 }
 
+.life {
+  display: none;
+}
+
 /* Phones and small windows: a short list, where tapping a project expands it. */
 @media (scripting: enabled) {
   .projects > li {
@@ -194,6 +198,22 @@ nav :is(a, button):hover {
     margin-left: clamp(40px, 7vw, 130px);
     padding: 0;
     font-size: clamp(12px, min(2vh, 1.25vw), 16px);
+  }
+
+  /* Fills the empty side, fading out before it reaches the text and while a project is open. */
+  .life {
+    position: fixed;
+    inset: 0 0 0 calc(clamp(40px, 7vw, 130px) + clamp(350px, 34vw, 430px) + 16px);
+    display: block;
+    width: calc(100vw - clamp(40px, 7vw, 130px) - clamp(350px, 34vw, 430px) - 16px);
+    height: 100dvh;
+    mask-image: linear-gradient(90deg, transparent, #000 22%);
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+
+  main:has([data-active]) .life {
+    opacity: 0;
   }
 
   .bio {
@@ -279,6 +299,7 @@ nav :is(a, button):hover {
   .preview,
   .label,
   .label::after,
+  .life,
   .popover {
     transition: none !important;
   }
