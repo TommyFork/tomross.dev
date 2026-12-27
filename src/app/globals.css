@@ -605,9 +605,38 @@ nav :is(a, button):hover {
 }
 
 /* BrightBook: worksheet pages */
+.bb-support {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.bb-support span {
+  display: flex;
+  gap: 3px;
+}
+
+.bb-support i {
+  width: 14px;
+  height: 5px;
+  border-radius: 2px;
+  background: #3a3936;
+}
+
+.bb-support .on {
+  background: #0099ff;
+}
+
 .bb-sheet {
-  gap: 14px;
-  padding: 22px 20px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 11px;
+  padding: 18px 20px;
   border-radius: 3px;
   background: #fff;
   color: #374151;
@@ -654,7 +683,7 @@ nav :is(a, button):hover {
 .bb-blocks {
   display: flex;
   gap: 2px;
-  height: 38px;
+  height: 33px;
   margin-top: 2px;
 }
 
@@ -677,7 +706,7 @@ nav :is(a, button):hover {
 
 .bb-sheet ol {
   display: grid;
-  gap: 14px;
+  gap: 11px;
   padding-left: 17px;
   list-style: decimal;
 }
@@ -688,6 +717,24 @@ nav :is(a, button):hover {
   color: #1f2937;
   font-size: 16px;
   font-weight: 500;
+}
+
+.bb-sheet u {
+  display: inline-block;
+  width: 26px;
+  border-bottom: 1px solid #6b7280;
+}
+
+.bb-hint {
+  padding: 8px 11px;
+  border-left: 3px solid #0099ff;
+  background: #f3f6fa;
+  font-size: 13px;
+}
+
+.bb-hint b {
+  color: #0066cc;
+  font-weight: 600;
 }
 
 .bb-lines {

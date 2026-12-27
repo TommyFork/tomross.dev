@@ -22,11 +22,11 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse and at least 1000×560, the page is one screen with no scrolling, and hovering or focusing a project shows its preview beside the text. On phones and smaller windows, the projects are a list and tapping one expands it. `ProjectHover` marks the open project with `data-active`, and `globals.css` does the rest. Any element with `data-project="<id>"` opens that project, and on desktop the preview stays open while the pointer is on it. The desktop media query is repeated in both files. Without JavaScript, previews are all shown inline.
 
-**Bio links**: Belisar and Vendr show a logo popover on hover or focus (`Company` in `page.tsx`). This is CSS only. The BrightBook link opens the BrightBook preview.
+**Bio links**: Belisar, Vendr and BrightBook show a logo popover on hover or focus (`Company` in `page.tsx`). This is CSS only. BrightBook also opens its preview.
 
 **Server vs Client**: Everything is a server component except `EmailLink`, `Machines` and `ProjectHover`.
 
-**Background**: `Machines` fills the empty space on desktop with a steam engine, a light bulb and a microprocessor, taking turns. They are ray-marched in one WebGL shader (`machines.glsl.ts`) and dithered to dots. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
+**Background**: `Machines` fills the empty space on desktop with machines from past technological revolutions, taking turns in order from a random start. Each is an entry in `MACHINES` with its own GLSL distance function, ray-marched and dithered to dots. To change machines, `machineRenderer.ts` reads back the dots of both and flies each one from its old place to its new one. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
 
 **Email Protection**: `EmailLink` renders the address only after a click, so it is never in the served HTML.
 
@@ -36,7 +36,9 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 - `src/app/globals.css` — Layout, preview behavior, project graphic styles
 - `src/components/ProjectGraphics.tsx` — One graphic per project: a caption and large title over UI rebuilt from that product's own styles and copy, then a short description and any awards
 - `src/components/ProjectHover.tsx` — Opens and closes previews on hover, focus and tap
-- `src/components/Machines.tsx`, `machines.glsl.ts` — Animated machines beside the text
+- `src/components/Machines.tsx` — Timing and pointer handling for the machines beside the text
+- `src/components/machines.glsl.ts` — The machines and their shaders
+- `src/components/machineRenderer.ts` — WebGL drawing and the flight between machines
 - `src/components/EmailLink.tsx` — Click-to-reveal email
 - `public/logos/` — Company and award logos
 - `public/projects/` — Project preview images

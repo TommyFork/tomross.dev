@@ -1,19 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FRAGMENT_SHADER } from "@/components/machines.glsl";
+import { createRenderer } from "@/components/machineRenderer";
+import { MACHINES } from "@/components/machines.glsl";
 import { SIDE_BY_SIDE } from "@/components/ProjectHover";
 
-const MACHINES = [
-  { name: "Steam engine", year: 1788 },
-  { name: "Light bulb", year: 1879 },
-  { name: "Microprocessor", year: 1971 },
-];
-/** Index the shader draws as empty space, so the first machine appears out of nothing. */
-const NOTHING = MACHINES.length;
-
-const HOLD_SECONDS = 9;
-const DISSOLVE_SECONDS = 1.6;
+const HOLD_SECONDS = 8;
+const FLIGHT_SECONDS = 2.6;
+/** Machines run at 30 frames a second. Flying dots are cheap, so they get every frame. */
 const FRAME_MS = 1000 / 30;
 /** Size of one dot in CSS pixels. Bigger windows get bigger dots, so the work stays the same. */
 const MIN_DOT = 3;
@@ -21,58 +15,12 @@ const DOTS_ACROSS = 300;
 /** When frames take longer than this on average, dots get bigger so there is less to draw. */
 const SLOW_MS = 70;
 const MAX_COARSENING = 3;
-
-const VERTEX_SHADER = "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0, 1); }";
-
-/** Compiles the shader. Returns null where WebGL is missing or known to be slow. */
-function createRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl", { failIfMajorPerformanceCaveat: true });
-  const program = gl?.createProgram();
-  if (!gl || !program) return null;
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX_SHADER],
-    [gl.FRAGMENT_SHADER, FRAGMENT_SHADER],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "corner");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-
-  const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const uniforms = {
-    resolution: uniform("resolution"),
-    time: uniform("time"),
-    pointer: uniform("pointer"),
-    from: uniform("from"),
-    to: uniform("to"),
-    progress: uniform("progress"),
-  };
-
-  return (scene: { time: number; x: number; y: number; from: number; to: number; progress: number }) => {
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
-    gl.uniform1f(uniforms.time, scene.time);
-    gl.uniform2f(uniforms.pointer, scene.x, scene.y);
-    gl.uniform1f(uniforms.from, scene.from);
-    gl.uniform1f(uniforms.to, scene.to);
-    gl.uniform1f(uniforms.progress, scene.progress);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-}
+/** Shown as a still image when reduced motion is on. */
+const STILL = { machine: 1, time: 1 };
 
 /**
  * Machines from past technological revolutions, running in the empty space beside the text. They
- * turn with the pointer, and clicking the space skips to the next one.
+ * turn with the pointer. Every few seconds, or on click, the dots of one fly off to build the next.
  */
 export default function Machines() {
   const box = useRef<HTMLDivElement>(null);
@@ -86,31 +34,34 @@ export default function Machines() {
 
     const sideBySide = window.matchMedia(SIDE_BY_SIDE);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let render: ReturnType<typeof createRenderer> | undefined;
+    let renderer: ReturnType<typeof createRenderer> | undefined;
     let frame = 0;
     let last = 0;
     let time = 0;
-    let sinceChange = 0;
+    let machine: number | null = null;
+    /** Seconds since take-off, or null while a machine is running. */
+    let flight: number | null = null;
+    let held = 0;
     let averageMs = FRAME_MS;
     let coarsening = 0;
-    let from = NOTHING;
-    let to = 0;
     const pointer = { x: 0, y: 0 };
     const eased = { x: 0, y: 0 };
 
     // The canvas is hidden while a project is open.
     const covered = () => document.querySelector("[data-active]") !== null;
 
-    const advance = () => {
-      from = to;
-      to = (to + 1) % MACHINES.length;
-      sinceChange = 0;
-      setShown(to);
-    };
+    const following = (index: number) => (index + 1) % MACHINES.length;
 
-    const draw = () => {
-      const progress = Math.min(1, sinceChange / DISSOLVE_SECONDS);
-      render?.({ time, ...eased, from, to, progress });
+    const changeTo = (index: number) => {
+      if (!renderer) return;
+      let next = index;
+      for (let i = 0; i < MACHINES.length && !renderer.works(next); i++) next = following(next);
+      // Dots land where the next machine will be by then, so it carries on without a jump.
+      const landing = { time: time + FLIGHT_SECONDS, ...eased };
+      renderer.takeOff(machine, { time, ...eased }, next, landing);
+      machine = next;
+      flight = 0;
+      setShown(next);
     };
 
     const resize = () => {
@@ -121,44 +72,66 @@ export default function Machines() {
       canvas.height = Math.floor(height / dot);
       canvas.style.width = `${canvas.width * dot}px`;
       canvas.style.height = `${canvas.height * dot}px`;
+      // Dots in flight belong to the old grid.
+      if (flight !== null) land();
+    };
+
+    const land = () => {
+      flight = null;
+      held = 0;
+      if (machine !== null) renderer?.prepare(following(machine));
     };
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const elapsed = now - last;
-      if (elapsed < FRAME_MS - 4) return;
+      if (flight === null && elapsed < FRAME_MS - 4) return;
       const seconds = Math.min(0.1, elapsed / 1000);
       last = now;
-      if (covered()) return;
+      if (!renderer || machine === null || covered()) return;
+      time += seconds;
+
+      if (flight !== null) {
+        flight += seconds;
+        if (flight < FLIGHT_SECONDS) {
+          renderer.fly(flight / FLIGHT_SECONDS);
+          return;
+        }
+        land();
+      }
+
       averageMs += (Math.min(elapsed, 200) - averageMs) * 0.06;
       if (averageMs > SLOW_MS && coarsening < MAX_COARSENING) {
         averageMs = FRAME_MS;
         coarsening++;
         resize();
       }
-      time += seconds;
-      sinceChange += seconds;
-      if (sinceChange > HOLD_SECONDS + DISSOLVE_SECONDS) advance();
+      held += seconds;
       eased.x += (pointer.x - eased.x) * 0.08;
       eased.y += (pointer.y - eased.y) * 0.08;
-      draw();
+      if (held > HOLD_SECONDS) {
+        changeTo(following(machine));
+        renderer.fly(0);
+      } else {
+        renderer.draw(machine, { time, ...eased });
+      }
     };
 
     const start = () => {
       cancelAnimationFrame(frame);
       if (!sideBySide.matches) return;
-      if (render === undefined) render = createRenderer(canvas);
-      if (!render) return;
+      if (renderer === undefined) renderer = createRenderer(canvas);
+      if (!renderer) return;
       resize();
-      setShown(to);
       if (reducedMotion.matches) {
-        time = 1;
-        sinceChange = DISSOLVE_SECONDS;
-        draw();
-      } else {
-        last = performance.now();
-        frame = requestAnimationFrame(tick);
+        machine = STILL.machine;
+        renderer.draw(machine, { time: STILL.time, x: 0, y: 0 });
+        setShown(machine);
+        return;
       }
+      if (machine === null) changeTo(Math.floor(Math.random() * MACHINES.length));
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -169,9 +142,9 @@ export default function Machines() {
     };
 
     const onClick = (event: MouseEvent) => {
-      if (!render || !sideBySide.matches || reducedMotion.matches || covered()) return;
-      const busy = sinceChange < DISSOLVE_SECONDS;
-      if (!busy && event.clientX > container.getBoundingClientRect().left) advance();
+      if (!renderer || machine === null || flight !== null) return;
+      if (!sideBySide.matches || reducedMotion.matches || covered()) return;
+      if (event.clientX > container.getBoundingClientRect().left) changeTo(following(machine));
     };
 
     start();

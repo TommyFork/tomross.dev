@@ -52,17 +52,20 @@ function Company({
   name,
   href,
   logo,
+  project,
   children,
 }: {
   name: string;
   href: string;
   logo: { src: string; width: number; height: number };
+  /** Also opens this project's preview. */
+  project?: string;
   children: ReactNode;
 }) {
   const id = `about-${name.toLowerCase()}`;
   return (
     <span className="company">
-      <a href={href} aria-describedby={id}>
+      <a href={href} aria-describedby={id} data-project={project}>
         {name}
       </a>
       <span className="popover" role="tooltip" id={id}>
@@ -102,9 +105,14 @@ export default function Home() {
             Helps companies see fair prices for software and negotiate better deals.
           </Company>{" "}
           that autonomously negotiated enterprise software deals. In college, I founded{" "}
-          <a href="#brightbook" data-project="brightbook">
-            BrightBook
-          </a>
+          <Company
+            name="BrightBook"
+            href="#brightbook"
+            logo={{ src: "/logos/brightbook.svg", width: 121, height: 26 }}
+            project="brightbook"
+          >
+            Helped teachers give every student the right amount of support. Acquired in 2025.
+          </Company>
           , a platform that personalizes lessons for each student, which was piloted in Boston Public
           Schools.
         </p>

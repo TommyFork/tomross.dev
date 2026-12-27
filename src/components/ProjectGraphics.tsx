@@ -32,29 +32,36 @@ function Graphic({
   );
 }
 
-/** A page from BrightBook's worksheet editor. */
-function Worksheet({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="bb-sheet">
-      <p className="bb-name">
-        <span>Name</span>
-        <span>Date</span>
-      </p>
-      <p className="bb-heading">{title}</p>
-      <p className="bb-equation">3x + 5 = 17</p>
-      {children}
-    </div>
-  );
-}
+const SUPPORT_LEVELS = ["No hints", "Some support", "Full support"];
 
-/** 3x + 5 drawn as blocks, each as wide as its value once x = 4. */
-function Blocks({ x }: { x: string }) {
+/** A page from BrightBook's worksheet editor, under a meter of how much help it gives. */
+function Worksheet({
+  title,
+  support,
+  children,
+}: {
+  title: string;
+  support: 0 | 1 | 2;
+  children: ReactNode;
+}) {
   return (
-    <div className="bb-blocks">
-      <i>{x}</i>
-      <i>{x}</i>
-      <i>{x}</i>
-      <i className="solid">5</i>
+    <div>
+      <p className="bb-support">
+        <span aria-hidden>
+          {[0, 1, 2].map((bar) => (
+            <i key={bar} className={bar <= support ? "on" : undefined} />
+          ))}
+        </span>
+        {SUPPORT_LEVELS[support]}
+      </p>
+      <div className="bb-sheet">
+        <p className="bb-name">
+          <span>Name</span>
+          <span>Date</span>
+        </p>
+        <p className="bb-heading">{title}</p>
+        {children}
+      </div>
     </div>
   );
 }
@@ -62,13 +69,13 @@ function Blocks({ x }: { x: string }) {
 export function BrightBookGraphic() {
   return (
     <Graphic
-      caption="One problem, taught three ways"
+      caption="One problem, with as much help as each student needs"
       title="3x + 5 = 17"
       about={
         <>
           <p>
-            BrightBook helped teachers build lessons that adapted to each student and classroom. It
-            was acquired and merged into DesignMy Education in September 2025.
+            BrightBook helped teachers scaffold their lessons, so every student got the right amount
+            of support. It was acquired and merged into DesignMy Education in September 2025.
           </p>
           <Image
             src="/projects/brightbook-check.webp"
@@ -108,35 +115,63 @@ export function BrightBookGraphic() {
       }
     >
       <div className={`panels ${geist.className}`}>
-        <Worksheet title="With a picture">
-          <p>Both bars are the same length. How long is each x?</p>
+        <Worksheet title="With a picture" support={2}>
+          <p className="bb-equation">3x + 5 = 17</p>
+          {/* 3x + 5 drawn as blocks, each as wide as its value once x = 4. */}
           <div>
-            <Blocks x="x" />
+            <div className="bb-blocks">
+              <i>x</i>
+              <i>x</i>
+              <i>x</i>
+              <i className="solid">5</i>
+            </div>
             <div className="bb-blocks">
               <i className="solid">17</i>
             </div>
           </div>
-          <p className="bb-answer">x =</p>
-        </Worksheet>
-        <Worksheet title="Step by step">
           <ol>
             <li>
-              Subtract 5 from both sides.
-              <b>3x = 12</b>
+              Take the 5 off both bars.
+              <b>17 &minus; 5 = 12</b>
             </li>
             <li>
-              Divide both sides by 3.
-              <b>x = 12 ÷ 3</b>
+              Split 12 into 3 equal parts.
+              <b>
+                12 &divide; 3 = <u />
+              </b>
             </li>
           </ol>
           <p className="bb-answer">x =</p>
         </Worksheet>
-        <Worksheet title="As a story">
+        <Worksheet title="Step by step" support={1}>
+          <p className="bb-equation">3x + 5 = 17</p>
+          <ol>
+            <li>
+              Subtract 5 from both sides.
+              <b>
+                3x = <u />
+              </b>
+            </li>
+            <li>
+              Divide both sides by <u />.
+              <b>
+                x = <u /> &divide; <u />
+              </b>
+            </li>
+          </ol>
+          <p className="bb-hint">
+            <b>Hint</b> Undo the + 5 first.
+          </p>
+          <p className="bb-answer">x =</p>
+        </Worksheet>
+        <Worksheet title="As a story" support={0}>
           <p>
             A taxi costs $5 to get in, plus $3 for every mile. Your ride came to $17. How many miles
             did you go?
           </p>
+          <p>Write an equation, then solve it.</p>
           <div className="bb-lines">
+            <hr />
             <hr />
             <hr />
             <hr />

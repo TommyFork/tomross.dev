@@ -1,50 +1,62 @@
 /**
- * Three machines, ray-marched and then dithered to single dots: a Boulton and Watt beam engine,
- * a carbon-filament light bulb, and an Intel 4004.
+ * Machines, ray-marched and then dithered to single dots. Each one is its own small shader: `map`
+ * is the distance to its surface, which records how bright the nearest metal is.
  */
-export const FRAGMENT_SHADER = `
-precision highp float;
 
-uniform vec2 resolution;
-uniform float time;
-uniform vec2 pointer;
-uniform float from;
-uniform float to;
-uniform float progress;
-
-float scene;
-float material;
-
-mat2 rotate(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-
-float box(vec3 p, vec3 b) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+interface Machine {
+  name: string;
+  year: number;
+  /** Resting angle, in radians. */
+  yaw: number;
+  pitch: number;
+  /** GLSL defining `map`, and `emit` for surfaces added as LIT. */
+  source: string;
+  /** Defines `glowAt`, the light given off by the air at a point. */
+  glows?: boolean;
+  /** Defines `glass`, a clear shell around the machine. */
+  glass?: boolean;
 }
 
-float cylinderY(vec3 p, float r, float h) {
-  vec2 q = vec2(length(p.xz) - r, abs(p.y) - h);
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+const PRINTING_PRESS = `
+const float TABLE = -0.6;
+
+float map(vec3 p) {
+  float d = 1e3;
+  p = p * 1.1 - vec3(0.0, 0.1, 0.0);
+  // The table slides under, the screw turns down, then both go back.
+  float phase = fract(time / 5.0);
+  float slide = 0.8 * (1.0 - smoothstep(0.05, 0.25, phase) + smoothstep(0.7, 0.9, phase));
+  float down = smoothstep(0.28, 0.42, phase) - smoothstep(0.52, 0.66, phase);
+
+  vec3 q = vec3(abs(p.x), p.yz);
+  add(d, box(q - vec3(0.86, 0.02, 0.0), vec3(0.1, 1.2, 0.16)) - 0.01, 0.6);
+  add(d, box(q - vec3(0.86, -1.22, 0.0), vec3(0.15, 0.06, 0.62)) - 0.01, 0.6);
+  add(d, box(p - vec3(0.0, 1.12, 0.0), vec3(1.05, 0.12, 0.2)) - 0.015, 0.75);
+  add(d, box(p - vec3(0.0, 0.62, 0.0), vec3(0.8, 0.1, 0.18)) - 0.01, 0.65);
+
+  // Screw, bar and platen
+  vec3 s = p - vec3(0.0, 0.18 - 0.16 * down, 0.0);
+  s.xz = rotate(down * 1.7 - 0.5) * s.xz;
+  float thread = 0.02 * sin(s.y * 62.0 + atan(s.z, s.x));
+  add(d, cylinderY(s - vec3(0.0, 0.4, 0.0), 0.11 + thread, 0.5) * 0.6, 1.0);
+  add(d, cylinderY(s, 0.17, 0.09) - 0.01, 0.9);
+  add(d, capsule(s, vec3(0.0), vec3(0.1, 0.0, 1.15), 0.035), 1.0);
+  add(d, box(p - vec3(0.0, -0.21 - 0.16 * down, 0.0), vec3(0.52, 0.07, 0.4)) - 0.01, 0.8);
+  add(d, cylinderY(p - vec3(0.0, -0.05 - 0.16 * down, 0.0), 0.09, 0.12), 0.9);
+
+  // Table and paper
+  add(d, box(q - vec3(0.5, TABLE - 0.14, 0.25), vec3(0.04, 0.05, 1.05)), 0.6);
+  add(d, box(vec3(q.x - 0.5, p.y + 0.99, abs(p.z - 0.25) - 0.95), vec3(0.04, 0.26, 0.04)), 0.6);
+  vec3 t = p - vec3(0.0, TABLE, slide);
+  add(d, box(t, vec3(0.62, 0.06, 0.46)) - 0.01, 0.55);
+  bool ink = abs(t.x) < 0.36 && abs(t.z) < 0.29 && abs(t.x) > 0.04 && fract(t.z * 11.0) > 0.5;
+  add(d, box(t - vec3(0.0, 0.08, 0.0), vec3(0.45, 0.012, 0.36)), ink ? 0.0 : 1.7);
+  return d;
 }
+`;
 
-float cylinderZ(vec3 p, float r, float h) { return cylinderY(p.xzy, r, h); }
-
-float capsule(vec3 p, vec3 a, vec3 b, float r) {
-  vec3 pa = p - a, ba = b - a;
-  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r;
-}
-
-float smoothUnion(float a, float b, float k) {
-  float h = max(k - abs(a - b), 0.0) / k;
-  return min(a, b) - h * h * k * 0.25;
-}
-
-/** Keeps the nearer surface and remembers how bright its metal is. */
-void add(inout float d, float shape, float shade) {
-  if (shape < d) { d = shape; material = shade; }
-}
-
-float engine(vec3 p) {
+const STEAM_ENGINE = `
+float map(vec3 p) {
   float d = 1e3;
   float turn = -time * 1.5;
   float tilt = asin(0.27 * sin(turn) / 0.95);
@@ -95,7 +107,9 @@ float engine(vec3 p) {
   add(d, capsule(vec3(r * cos(a), r * sin(a), w.z), vec3(0.1, 0.0, 0.0), vec3(0.7, 0.0, 0.0), 0.028), 1.5);
   return d;
 }
+`;
 
+const LIGHT_BULB = `
 float filament(vec3 p) {
   vec3 q = p - vec3(0.0, 0.5, 0.0);
   float arch = length(vec2(length(q.xy) - 0.2, q.z));
@@ -103,9 +117,9 @@ float filament(vec3 p) {
   return (q.y > 0.0 ? arch : legs) - 0.016;
 }
 
-float bulb(vec3 p) {
+float map(vec3 p) {
   float d = 1e3;
-  add(d, filament(p), 3.0);
+  add(d, filament(p), LIT);
   add(d, capsule(p, vec3(0.0, -0.6, 0.0), vec3(0.0, -0.2, 0.0), 0.075), 0.7);
   add(d, capsule(vec3(abs(p.x), p.yz), vec3(0.03, -0.25, 0.0), vec3(0.2, -0.02, 0.0), 0.018), 1.0);
   float thread = 0.022 * sin(p.y * 58.0 + atan(p.z, p.x));
@@ -121,11 +135,147 @@ float glass(vec3 p) {
   return smoothUnion(globe, neck, 0.5);
 }
 
-float chip(vec3 p) {
+float emit(vec3 p) { return 1.2; }
+
+float glowAt(vec3 p) {
+  float f = max(filament(p), 0.0);
+  return (0.92 + 0.08 * sin(time * 9.0) * sin(time * 3.7)) * 0.0075 / (0.012 + f * f);
+}
+`;
+
+const GRAMOPHONE = `
+float map(vec3 p) {
+  float d = 1e3;
+  p.x += 0.1;
+  // Cabinet
+  add(d, box(p - vec3(0.0, -0.98, 0.0), vec3(0.78, 0.2, 0.7)) - 0.015, 0.45);
+  add(d, box(p - vec3(0.0, -1.22, 0.0), vec3(0.87, 0.045, 0.79)) - 0.015, 0.75);
+  add(d, box(p - vec3(0.0, -0.77, 0.0), vec3(0.83, 0.025, 0.75)) - 0.01, 0.75);
+  // Winding handle
+  vec3 c = p - vec3(0.95, -0.98, 0.1);
+  c.yz = rotate(time * 2.0) * c.yz;
+  add(d, capsule(c, vec3(-0.2, 0.0, 0.0), vec3(0.06, 0.0, 0.0), 0.028), 1.0);
+  add(d, capsule(c, vec3(0.06, 0.0, 0.0), vec3(0.06, 0.24, 0.0), 0.028), 1.0);
+  add(d, capsule(c, vec3(0.06, 0.24, 0.0), vec3(0.24, 0.24, 0.0), 0.045), 1.0);
+
+  // Record, whose surface catches the light as it turns
+  vec3 r = p - vec3(-0.05, -0.68, 0.08);
+  float radius = length(r.xz);
+  float turn = atan(r.z, r.x) + time * 3.0;
+  float groove = 0.13 + 0.5 * pow(abs(cos(turn)), 10.0) + 0.1 * step(0.5, fract(radius * 14.0));
+  add(d, cylinderY(r, 0.62, 0.025), radius < 0.2 ? (radius < 0.03 ? 1.0 : LIT) : groove);
+
+  // Horn: a flared, fluted shell pointing out at the viewer
+  vec3 foot = vec3(0.5, -0.05, -0.62);
+  vec3 axis = normalize(vec3(-0.42, 0.62, 0.72));
+  vec3 h = p - foot;
+  float along = dot(h, axis);
+  vec3 side = h - axis * along;
+  vec3 u = normalize(cross(axis, vec3(0.0, 1.0, 0.0)));
+  float around = atan(dot(side, u), dot(side, cross(axis, u)));
+  float k = clamp(along / 1.3, 0.0, 1.0);
+  float flare = 0.05 + 0.16 * k + 0.5 * k * k * k * k;
+  float flute = abs(sin(around * 5.0));
+  flare *= 1.0 + 0.09 * k * k * flute;
+  float shell = max(abs(length(side) - flare) - 0.014, max(-along, along - 1.3));
+  add(d, shell * 0.5, 0.65 + 0.5 * flute);
+  // Elbow and tone arm
+  add(d, capsule(p, foot, vec3(0.56, -0.38, -0.6), 0.055), 1.0);
+  add(d, capsule(p, vec3(0.56, -0.75, -0.6), vec3(0.56, -0.38, -0.6), 0.06), 0.8);
+  add(d, capsule(p, vec3(0.56, -0.4, -0.6), vec3(0.3, -0.5, 0.18), 0.035), 1.0);
+  add(d, capsule(p, vec3(0.3, -0.5, 0.18), vec3(0.28, -0.62, 0.22), 0.06), 1.0);
+  return d;
+}
+
+float emit(vec3 p) { return 0.75; }
+`;
+
+const AIRPLANE = `
+float map(vec3 p) {
+  float d = 1e3;
+  p.y -= 0.06 * sin(time * 1.3);
+  p.xy = rotate(0.14 * sin(time * 0.8)) * p.xy;
+  p.yz = rotate(0.07 * sin(time * 1.1 + 1.0)) * p.yz;
+
+  // Two cambered wings joined by struts
+  vec3 w = vec3(p.x, abs(p.y) - 0.3, p.z);
+  float ribs = 0.75 + 0.45 * step(0.16, abs(fract(p.x * 5.0) - 0.5));
+  float camber = 0.09 * (p.z * p.z);
+  add(d, (box(vec3(w.x, abs(p.y + camber) - 0.3, w.z), vec3(1.68, 0.012, 0.29)) - 0.012) * 0.9, ribs);
+  vec3 s = vec3(p.x - clamp(floor(p.x / 0.54 + 0.5), -3.0, 3.0) * 0.54, p.y, abs(p.z) - 0.23);
+  add(d, box(s, vec3(0.016, 0.3, 0.016)), 1.0);
+
+  // Elevator in front, rudder behind
+  vec3 e = p - vec3(0.0, -0.08, 1.12);
+  add(d, box(vec3(e.x, abs(e.y) - 0.13, e.z), vec3(0.55, 0.01, 0.13)) - 0.008, 1.0);
+  add(d, box(vec3(abs(e.x) - 0.3, e.yz), vec3(0.014, 0.13, 0.014)), 1.0);
+  vec3 r = p - vec3(0.0, 0.02, -1.05);
+  add(d, box(vec3(abs(r.x) - 0.1, r.yz), vec3(0.01, 0.27, 0.13)) - 0.008, 1.0);
+  vec3 b = vec3(abs(p.x), p.yz);
+  add(d, capsule(b, vec3(0.3, -0.42, -0.35), vec3(0.3, -0.42, 0.75), 0.02), 1.0);
+  add(d, capsule(b, vec3(0.3, -0.42, 0.75), vec3(0.3, -0.05, 1.12), 0.02), 1.0);
+  add(d, capsule(b, vec3(0.3, 0.3, 0.25), vec3(0.3, 0.02, 1.12), 0.016), 0.8);
+  add(d, capsule(b, vec3(0.3, 0.3, -0.25), vec3(0.1, 0.25, -1.05), 0.016), 0.8);
+  add(d, capsule(b, vec3(0.3, -0.3, -0.25), vec3(0.1, -0.2, -1.05), 0.016), 0.8);
+  add(d, box(b - vec3(0.3, -0.36, 0.0), vec3(0.016, 0.07, 0.016)), 1.0);
+
+  // Engine, pilot and propellers
+  add(d, box(p - vec3(0.2, -0.19, 0.02), vec3(0.11, 0.09, 0.17)) - 0.01, 0.9);
+  add(d, capsule(p, vec3(-0.18, -0.2, -0.3), vec3(-0.18, -0.2, 0.2), 0.07), 0.6);
+  add(d, length(p - vec3(-0.18, -0.13, 0.32)) - 0.075, 1.0);
+  vec3 q = b - vec3(0.72, 0.0, -0.42);
+  add(d, cylinderZ(q, 0.035, 0.12), 1.0);
+  q.xy = rotate(time * 13.0) * q.xy;
+  add(d, box(q, vec3(0.045, 0.4, 0.012)) - 0.008, 1.5);
+  return d;
+}
+`;
+
+const ROCKET = `
+float map(vec3 p) {
+  float d = 1e3;
+  p.x -= 0.006 * sin(time * 31.0);
+  float around = atan(p.z, p.x);
+  // The black and white roll pattern
+  float quarter = step(0.0, sin(around * 2.0));
+  float first = p.y < -0.3 && p.y > -0.56 ? quarter : p.y < 0.02 ? 1.0 : 0.0;
+  add(d, cylinderY(p - vec3(0.0, -0.32, 0.0), 0.27, 0.42), mix(0.1, 1.0, first));
+  float second = p.y < 0.24 ? 1.0 - quarter : 1.0;
+  add(d, cylinderY(p - vec3(0.0, 0.33, 0.0), 0.265, 0.21), mix(0.1, 1.0, second));
+  float cone = 0.265 - 0.085 * smoothstep(0.54, 0.66, p.y);
+  add(d, cylinderY(p - vec3(0.0, 0.6, 0.0), cone, 0.06) * 0.8, 0.12);
+  add(d, cylinderY(p - vec3(0.0, 0.79, 0.0), 0.18, 0.13), 1.0);
+  cone = 0.18 - 0.1 * smoothstep(0.92, 1.06, p.y);
+  add(d, cylinderY(p - vec3(0.0, 0.99, 0.0), cone, 0.07) * 0.7, 0.85);
+  cone = 0.08 - 0.06 * smoothstep(1.06, 1.17, p.y);
+  add(d, cylinderY(p - vec3(0.0, 1.11, 0.0), cone, 0.06) * 0.8, 1.2);
+  add(d, capsule(p, vec3(0.0, 1.15, 0.0), vec3(0.0, 1.36, 0.0), 0.014), 1.2);
+  // Bands, fins and engines
+  add(d, cylinderY(vec3(p.x, abs(p.y + 0.3) - 0.27, p.z), 0.278, 0.012), 0.5);
+  vec3 q = vec3(abs(p.x), p.y, abs(p.z));
+  if (q.z > q.x) q.xz = q.zx;
+  add(d, max(box(q - vec3(0.33, -0.68, 0.0), vec3(0.14, 0.15, 0.012)), (q.x + q.y * 0.7 + 0.0) * 0.8), 1.1);
+  add(d, cylinderY(q - vec3(0.13, -0.8, 0.13), 0.06 - 0.25 * (p.y + 0.8), 0.07) * 0.8, 0.9);
+  return d;
+}
+
+float glowAt(vec3 p) {
+  float below = -0.8 - p.y;
+  if (below < 0.0) return 0.0;
+  float flutter = 0.05 * sin(p.y * 15.0 + time * 26.0) + 0.03 * sin(p.y * 31.0 + time * 41.0);
+  float width = 0.2 + 0.1 * below + flutter * below;
+  float core = exp(-pow(length(p.xz) / width, 2.0) * 2.2);
+  return core * 6.0 * smoothstep(0.95, 0.0, below);
+}
+`;
+
+const MICROPROCESSOR = `
+float map(vec3 p) {
   float d = 1e3;
   float notch = length(p.xz - vec2(-1.5, 0.0)) - 0.11;
   add(d, max(box(p, vec3(1.5, 0.12, 0.5)) - 0.015, -max(notch, -p.y)), 0.17);
-  add(d, box(p - vec3(0.0, 0.14, 0.0), vec3(0.5, 0.02, 0.4)) - 0.006, 0.9);
+  bool die = p.y > 0.155 && abs(p.x) < 0.42 && abs(p.z) < 0.32;
+  add(d, box(p - vec3(0.0, 0.14, 0.0), vec3(0.5, 0.02, 0.4)) - 0.006, die ? LIT : 0.9);
   vec3 q = vec3(p.x, p.y, abs(p.z));
   q.x -= clamp(floor(q.x / 0.36) + 0.5, -3.5, 3.5) * 0.36;
   add(d, box(q - vec3(0.0, 0.0, 0.58), vec3(0.085, 0.02, 0.09)), 1.0);
@@ -133,30 +283,6 @@ float chip(vec3 p) {
   add(d, box(q - vec3(0.0, -0.42, 0.66), vec3(0.038, 0.2, 0.02)), 1.0);
   return d;
 }
-
-float map(vec3 p) {
-  if (scene < 0.5) return engine(p);
-  if (scene < 1.5) return bulb(p);
-  return chip(p);
-}
-
-vec3 normalAt(vec3 p) {
-  vec2 e = vec2(0.0015, 0.0);
-  return normalize(vec3(
-    map(p + e.xyy) - map(p - e.xyy),
-    map(p + e.yxy) - map(p - e.yxy),
-    map(p + e.yyx) - map(p - e.yyx)));
-}
-
-vec3 glassNormal(vec3 p) {
-  vec2 e = vec2(0.002, 0.0);
-  return normalize(vec3(
-    glass(p + e.xyy) - glass(p - e.xyy),
-    glass(p + e.yxy) - glass(p - e.yxy),
-    glass(p + e.yyx) - glass(p - e.yyx)));
-}
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 /** The circuit on the chip's die, with signals running along it. */
 float circuit(vec2 p) {
@@ -170,25 +296,142 @@ float circuit(vec2 p) {
   return line * (0.12 + 1.3 * smoothstep(0.65, 1.0, pulse));
 }
 
+float emit(vec3 p) { return circuit(p.xz); }
+`;
+
+const COMPUTER = `
+const float FRONT = 0.42;
+
+float map(vec3 p) {
+  float d = 1e3;
+  p.y += 0.02;
+  // Case, with a recessed screen and a slot for the disk
+  vec3 b = p - vec3(0.0, 0.18, -0.1);
+  float body = box(b, vec3(0.62, 0.84, 0.5)) - 0.03;
+  vec2 face = abs(p.xy - vec2(0.0, 0.42)) - vec2(0.47, 0.37);
+  float well = max(max(face.x, face.y), FRONT - 0.07 - p.z);
+  float slot = max(max(abs(p.x - 0.28) - 0.22, abs(p.y + 0.3) - 0.022), FRONT - 0.1 - p.z);
+  float seam = max(abs(p.y + 0.5) - 0.012, FRONT - 0.01 - p.z);
+  add(d, max(body, -min(min(well, slot), seam)), 0.62);
+  add(d, box(p - vec3(0.0, 0.42, FRONT - 0.075), vec3(0.47, 0.37, 0.02)), LIT);
+  add(d, box(p - vec3(-0.44, -0.3, FRONT + 0.02), vec3(0.06, 0.06, 0.01)), 1.2);
+
+  // Keyboard
+  vec3 k = p - vec3(-0.05, -0.93, 1.0);
+  k.yz = rotate(-0.1) * k.yz;
+  add(d, box(k, vec3(0.72, 0.05, 0.27)) - 0.015, 0.5);
+  vec3 c = k;
+  c.xz -= vec2(clamp(floor(k.x / 0.125) + 0.5, -4.5, 4.5) * 0.125, clamp(floor(k.z / 0.125 + 0.5), -1.0, 1.0) * 0.125);
+  add(d, box(c - vec3(0.0, 0.075, 0.0), vec3(0.046, 0.02, 0.046)), 1.2);
+  // Mouse and its cable
+  add(d, box(p - vec3(1.02, -0.93, 0.95), vec3(0.1, 0.045, 0.16)) - 0.02, 0.8);
+  add(d, box(p - vec3(1.02, -0.875, 0.88), vec3(0.07, 0.015, 0.05)) - 0.005, 1.4);
+  add(d, capsule(p, vec3(1.02, -0.95, 0.8), vec3(0.75, -0.95, 0.3), 0.016), 0.9);
+  add(d, capsule(p, vec3(0.75, -0.95, 0.3), vec3(0.5, -0.8, -0.1), 0.016), 0.9);
+  return d;
+}
+
+/** Lines of code being typed. */
+float emit(vec3 p) {
+  vec2 s = vec2(p.x + 0.4, 0.74 - p.y);
+  float row = floor(s.y / 0.085);
+  float typed = mod(time * 11.0, 110.0);
+  float indent = 0.09 * floor(3.0 * hash(vec2(row, 5.0)));
+  float letters = 7.0 + floor(10.0 * hash(vec2(row, 1.0)));
+  float column = floor((s.x - indent) / 0.038);
+  float done = typed - row * 14.0;
+  float line = step(0.3, fract(s.y / 0.085));
+  if (row < 0.0 || row > 7.0 || column < 0.0 || s.x > 0.82) return 0.05;
+  if (done > 0.0 && done < 14.0 && column == floor(min(done, letters))) return 1.1 * line;
+  float word = step(0.22, hash(vec2(column, row + 9.0)));
+  return max(0.05, line * word * step(column, min(done, letters) - 1.0));
+}
+`;
+
+export const MACHINES: Machine[] = [
+  { name: "Printing press", year: 1440, yaw: 0.6, pitch: 0.32, source: PRINTING_PRESS },
+  { name: "Steam engine", year: 1788, yaw: -0.5, pitch: 0.2, source: STEAM_ENGINE },
+  { name: "Light bulb", year: 1879, yaw: 0.45, pitch: 0.1, source: LIGHT_BULB, glows: true, glass: true },
+  { name: "Gramophone", year: 1887, yaw: -0.35, pitch: 0.38, source: GRAMOPHONE },
+  { name: "Airplane", year: 1903, yaw: 0.55, pitch: 0.32, source: AIRPLANE },
+  { name: "Moon rocket", year: 1969, yaw: 0.4, pitch: 0.08, source: ROCKET, glows: true },
+  { name: "Microprocessor", year: 1971, yaw: 0.62, pitch: 0.72, source: MICROPROCESSOR },
+  { name: "Personal computer", year: 1984, yaw: -0.5, pitch: 0.24, source: COMPUTER },
+];
+
+const LIBRARY = `
+precision highp float;
+
+uniform vec2 resolution;
+uniform float time;
+uniform vec2 pointer;
+
+const float LIT = 9.0;
+float material;
+
+mat2 rotate(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+float box(vec3 p, vec3 b) {
+  vec3 q = abs(p) - b;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+
+float cylinderY(vec3 p, float r, float h) {
+  vec2 q = vec2(length(p.xz) - r, abs(p.y) - h);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
+
+float cylinderZ(vec3 p, float r, float h) { return cylinderY(p.xzy, r, h); }
+
+float capsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a, ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r;
+}
+
+float smoothUnion(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+/** Keeps the nearer surface and remembers how bright its metal is. */
+void add(inout float d, float shape, float shade) {
+  if (shape < d) { d = shape; material = shade; }
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+`;
+
+const RENDER = `
+vec3 normalAt(vec3 p) {
+  vec2 e = vec2(0.0015, 0.0);
+  return normalize(vec3(
+    map(p + e.xyy) - map(p - e.xyy),
+    map(p + e.yxy) - map(p - e.yxy),
+    map(p + e.yyx) - map(p - e.yyx)));
+}
+
+#ifdef GLASS
+vec3 glassNormal(vec3 p) {
+  vec2 e = vec2(0.002, 0.0);
+  return normalize(vec3(
+    glass(p + e.xyy) - glass(p - e.xyy),
+    glass(p + e.yxy) - glass(p - e.yxy),
+    glass(p + e.yyx) - glass(p - e.yyx)));
+}
+#endif
+
 /** 8x8 ordered dithering threshold. */
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 
 void main() {
-  vec2 pixel = floor(gl_FragCoord.xy);
-  // Each dot switches machine at its own moment, so one dissolves into the next.
-  scene = hash(pixel) < progress ? to : from;
   gl_FragColor = vec4(0.0);
-  if (scene > 2.5) return;
-
   vec2 uv = (gl_FragCoord.xy - 0.5 * resolution) / min(resolution.x, resolution.y);
-  float yaw = scene < 0.5 ? -0.5 : scene < 1.5 ? 0.45 : 0.62;
-  float pitch = scene < 0.5 ? 0.2 : scene < 1.5 ? 0.1 : 0.72;
-  yaw += pointer.x * 0.7 + 0.16 * sin(time * 0.3);
-  pitch += pointer.y * 0.35;
+  float yaw = YAW + pointer.x * 0.7 + 0.16 * sin(time * 0.3);
+  float pitch = PITCH + pointer.y * 0.35;
 
-  vec3 origin = vec3(0.0, scene < 1.5 && scene > 0.5 ? 0.02 : -0.08, 9.0);
+  vec3 origin = vec3(0.0, 0.0, 9.0);
   vec3 ray = normalize(vec3(uv * 3.95, -9.0));
   mat2 tip = rotate(pitch), spin = rotate(yaw);
   origin.yz = tip * origin.yz; ray.yz = tip * ray.yz;
@@ -201,18 +444,20 @@ void main() {
   key.xz = spin * key.xz;
 
   float light = 0.0, warm = 0.0, glow = 0.0;
-  float t = 6.0;
+  float t = 7.0;
   bool hit = false;
   for (int i = 0; i < 90; i++) {
     vec3 p = origin + ray * t;
     float d = map(p);
-    if (scene > 0.5 && scene < 1.5) {
-      float f = max(filament(p), 0.0);
-      glow += min(d * 0.9, 0.12) * 0.05 / (0.02 + f * f);
-    }
+#ifdef GLOW
+    float stride = min(d * 0.9, 0.1);
+    glow += stride * glowAt(p);
+#else
+    float stride = d * 0.9;
+#endif
     if (d < 0.002) { hit = true; break; }
-    t += d * 0.9;
-    if (t > 12.5) break;
+    t += stride;
+    if (t > 11.0) break;
   }
 
   if (hit) {
@@ -220,47 +465,109 @@ void main() {
     map(p);
     float shade = material;
     vec3 n = normalAt(p);
-    float diffuse = max(dot(n, key), 0.0);
-    float shadow = 1.0, s = 0.04;
-    for (int i = 0; i < 22; i++) {
-      float d = map(p + key * s);
-      shadow = min(shadow, 9.0 * d / s);
-      s += clamp(d, 0.03, 0.2);
-      if (shadow < 0.02 || s > 2.6) break;
-    }
-    float occlusion = clamp(map(p + n * 0.1) / 0.1, 0.0, 1.0);
-    float edge = pow(1.0 - max(dot(n, -ray), 0.0), 3.0);
-    float shine = pow(max(dot(reflect(ray, n), key), 0.0), 24.0);
-    light = shade * (0.035 + 0.95 * diffuse * clamp(shadow, 0.0, 1.0)) * (0.35 + 0.65 * occlusion);
-    light += 0.42 * edge * occlusion + 0.55 * shine * clamp(shadow, 0.0, 1.0) * shade;
-    if (scene > 0.5 && scene < 1.5 && shade > 2.0) { light = 1.2; warm = 1.0; }
-    if (scene > 1.5 && p.y > 0.155 && abs(p.x) < 0.42 && abs(p.z) < 0.32) {
-      light = circuit(p.xz); warm = 1.0;
+    if (shade == LIT) {
+      light = emit(p);
+      warm = 1.0;
+    } else {
+      float diffuse = max(dot(n, key), 0.0);
+      float shadow = 1.0, s = 0.04;
+      for (int i = 0; i < 22; i++) {
+        float d = map(p + key * s);
+        shadow = min(shadow, 9.0 * d / s);
+        s += clamp(d, 0.03, 0.2);
+        if (shadow < 0.02 || s > 2.6) break;
+      }
+      shadow = clamp(shadow, 0.0, 1.0);
+      float occlusion = clamp(map(p + n * 0.1) / 0.1, 0.0, 1.0);
+      float edge = pow(1.0 - max(dot(n, -ray), 0.0), 3.0);
+      float shine = pow(max(dot(reflect(ray, n), key), 0.0), 24.0);
+      light = shade * (0.035 + 0.95 * diffuse * shadow) * (0.35 + 0.65 * occlusion);
+      light += 0.42 * edge * occlusion + 0.55 * shine * shadow * shade;
     }
   }
 
-  if (scene > 0.5 && scene < 1.5) {
-    float flicker = 0.92 + 0.08 * sin(time * 9.0) * sin(time * 3.7);
-    glow = clamp(glow * 0.42 * flicker - 0.05, 0.0, 0.9);
-    light += glow; warm = max(warm, smoothstep(0.02, 0.1, glow));
-    float g = 6.0;
-    for (int i = 0; i < 48; i++) {
-      float d = glass(origin + ray * g);
-      if (d < 0.003) {
-        vec3 n = glassNormal(origin + ray * g);
-        float rim = pow(1.0 - max(dot(n, -ray), 0.0), 2.6);
-        float shine = pow(max(dot(reflect(ray, n), key), 0.0), 60.0);
-        light += 0.75 * rim + 1.1 * shine + 0.015;
-        break;
-      }
-      g += d;
-      if (g > 12.5) break;
+  glow = clamp(glow - 0.05, 0.0, 0.9);
+  light += glow;
+  warm = max(warm, smoothstep(0.02, 0.1, glow));
+
+#ifdef GLASS
+  float g = 7.0;
+  for (int i = 0; i < 48; i++) {
+    float d = glass(origin + ray * g);
+    if (d < 0.003) {
+      vec3 n = glassNormal(origin + ray * g);
+      float rim = pow(1.0 - max(dot(n, -ray), 0.0), 2.6);
+      float shine = pow(max(dot(reflect(ray, n), key), 0.0), 60.0);
+      light += 0.75 * rim + 1.1 * shine + 0.015;
+      break;
     }
+    g += d;
+    if (g > 11.0) break;
   }
+#endif
 
   light = pow(clamp(light, 0.0, 1.0), 0.85);
-  float dot_ = step(bayer8(pixel) + 0.012, light);
-  vec3 ink = mix(vec3(0.933, 0.929, 0.91), vec3(1.0, 0.7, 0.33), warm);
-  gl_FragColor = vec4(ink * dot_, dot_);
+  if (light < bayer8(floor(gl_FragCoord.xy)) + 0.012) return;
+  gl_FragColor = vec4(mix(vec3(0.933, 0.929, 0.91), vec3(1.0, 0.7, 0.33), warm), 1.0);
+}
+`;
+
+export function machineShader({ source, yaw, pitch, glows, glass }: Machine) {
+  return [
+    glows ? "#define GLOW" : "",
+    glass ? "#define GLASS" : "",
+    `#define YAW ${yaw.toFixed(3)}`,
+    `#define PITCH ${pitch.toFixed(3)}`,
+    LIBRARY,
+    source,
+    source.includes("float emit(") ? "" : "float emit(vec3 p) { return 1.0; }",
+    RENDER,
+  ].join("\n");
+}
+
+export const MACHINE_VERTEX_SHADER =
+  "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0, 1); }";
+
+/**
+ * One dot flying from its place in the last machine to its place in the next. Each makes a full
+ * turn around the middle on the way, so together they swirl.
+ */
+export const FLIGHT_VERTEX_SHADER = `
+attribute vec4 path;
+attribute vec3 traits;
+uniform vec2 resolution;
+uniform float progress;
+varying float warm;
+
+void main() {
+  vec2 middle = 0.5 * resolution;
+  float size = min(resolution.x, resolution.y);
+  float seed = traits.z;
+  // Dots leave from the outside in, and not all at once.
+  float start = 0.3 * (1.0 - min(length(path.xy - middle) / size, 1.0)) + 0.16 * seed;
+  float t = clamp((progress - start) / 0.54, 0.0, 1.0);
+  float eased = t * t * t * (t * (6.0 * t - 15.0) + 10.0);
+  float away = sin(3.14159 * eased);
+
+  vec2 p = mix(path.xy, path.zw, eased) - middle;
+  float angle = 6.28318 * eased;
+  p = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * p;
+  p *= 1.0 + away * (0.5 * seed - 0.42);
+  p.y *= 1.0 - 0.45 * away;
+  p += away * 0.05 * size * vec2(sin(seed * 91.0), cos(seed * 57.0));
+
+  // Land exactly on the grid of dots.
+  gl_Position = vec4((floor(p + middle) + 0.5) / resolution * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+  warm = mix(traits.x, traits.y, eased);
+}
+`;
+
+export const FLIGHT_FRAGMENT_SHADER = `
+precision mediump float;
+varying float warm;
+
+void main() {
+  gl_FragColor = vec4(mix(vec3(0.933, 0.929, 0.91), vec3(1.0, 0.7, 0.33), warm), 1.0);
 }
 `;
