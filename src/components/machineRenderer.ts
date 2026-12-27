@@ -61,15 +61,14 @@ const resample = (dots: Dot[], count: number) =>
   Array.from({ length: count }, (_, i) => dots[Math.floor((i * dots.length) / count)]);
 
 /**
- * Orders dots by column, then by height. Two machines ordered this way match up so that dots
+ * Takes dots ordered from left to right, and orders them by column, then by height. Two machines ordered this way match up so that dots
  * which start out as neighbors also end up as neighbors.
  */
 const inColumns = (dots: Dot[]) => {
   const height = Math.ceil(Math.sqrt(dots.length));
-  const sorted = [...dots].sort((a, b) => a.x - b.x || a.y - b.y);
   const columns: Dot[] = [];
-  for (let i = 0; i < sorted.length; i += height) {
-    columns.push(...sorted.slice(i, i + height).sort((a, b) => a.y - b.y || a.x - b.x));
+  for (let i = 0; i < dots.length; i += height) {
+    columns.push(...dots.slice(i, i + height).sort((a, b) => a.y - b.y || a.x - b.x));
   }
   return columns;
 };
@@ -79,6 +78,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl", { failIfMajorPerformanceCaveat: true });
   if (!context) return null;
   const gl = context;
+  const compiling = gl.getExtension("KHR_parallel_shader_compile");
 
   const link = (vertex: string, fragment: string) => {
     const program = gl.createProgram();
@@ -158,15 +158,25 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
 
+  const showPicture = (opacity: number) => {
+    targetScreen();
+    bind(copy, triangle, [["corner", 2]]);
+    gl.uniform2f(gl.getUniformLocation(copy, "screen"), canvas.width, canvas.height);
+    gl.uniform1f(gl.getUniformLocation(copy, "opacity"), opacity);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+
   const dotsOf = (machine: number, pose: Pose) => {
     const pixels = new Uint8Array(columns * rows * 4);
     drawPicture(machine, pose);
     gl.readPixels(0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     const dots: Dot[] = [];
-    for (let i = 0; i < columns * rows; i++) {
-      if (!pixels[i * 4 + 3]) continue;
-      const warm = Math.max(0, Math.min(1, (232 - pixels[i * 4 + 2]) / 148));
-      dots.push({ x: i % columns, y: Math.floor(i / columns), warm });
+    for (let x = 0; x < columns; x++) {
+      for (let y = 0; y < rows; y++) {
+        const i = (y * columns + x) * 4;
+        if (!pixels[i + 3]) continue;
+        dots.push({ x, y, warm: Math.max(0, Math.min(1, (232 - pixels[i + 2]) / 148)) });
+      }
     }
     return dots;
   };
@@ -181,6 +191,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
 
   return {
     prepare,
+
+    /** Whether a prepared machine can be used without waiting for it to compile. */
+    ready: (machine: number) =>
+      !compiling ||
+      Boolean(gl.getProgramParameter(prepare(machine), compiling.COMPLETION_STATUS_KHR)),
 
     works: (machine: number) =>
       Boolean(gl.getProgramParameter(prepare(machine), gl.LINK_STATUS)),
@@ -204,17 +219,17 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       );
     },
 
+    /** Draws a machine out of sight, for `draw` or `fly` to show. */
+    paint: drawPicture,
+
     draw(machine: number, pose: Pose) {
       drawPicture(machine, pose);
-      targetScreen();
-      bind(copy, triangle, [["corner", 2]]);
-      gl.uniform2f(gl.getUniformLocation(copy, "screen"), canvas.width, canvas.height);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      showPicture(1);
     },
 
     /** Pairs every dot of one machine with a dot of the next. */
-    takeOff(from: number | null, to: number, pose: Pose) {
-      const next = dotsOf(to, pose);
+    takeOff(from: number | null, pose: Pose, to: number, landingPose: Pose) {
+      const next = dotsOf(to, landingPose);
       const previous = from === null ? spreadOut(next) : dotsOf(from, pose);
       arriving = from === null;
       flying = next.length && previous.length ? Math.max(next.length, previous.length) : 0;
@@ -233,8 +248,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
     },
 
-    /** Draws the dots partway between the two machines. */
-    fly(progress: number) {
+    /** Draws the dots partway between the two machines, with the painted machine over them. */
+    fly(progress: number, dotOpacity: number, pictureOpacity: number) {
       targetScreen();
       bind(flight, paths, [
         ["path", 4],
@@ -247,9 +262,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.enable(gl.BLEND);
       for (let i = TRAIL; i >= 0; i--) {
         gl.uniform1f(uniform("progress"), Math.max(0, progress - i * TRAIL_GAP));
-        gl.uniform1f(uniform("opacity"), i === 0 ? 1 : 0.3 * (1 - i / (TRAIL + 1)));
+        gl.uniform1f(uniform("opacity"), dotOpacity * (i === 0 ? 1 : 0.3 * (1 - i / (TRAIL + 1))));
         gl.drawArrays(gl.POINTS, 0, flying);
       }
+      if (pictureOpacity > 0) showPicture(pictureOpacity);
       gl.disable(gl.BLEND);
     },
   };

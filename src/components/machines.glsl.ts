@@ -533,9 +533,10 @@ export const COPY_FRAGMENT_SHADER = `
 precision mediump float;
 uniform sampler2D picture;
 uniform vec2 screen;
+uniform float opacity;
 
 void main() {
-  gl_FragColor = texture2D(picture, gl_FragCoord.xy / screen);
+  gl_FragColor = texture2D(picture, gl_FragCoord.xy / screen) * opacity;
 }
 `;
 
@@ -564,9 +565,8 @@ void main() {
 
   float start = 0.12 * traits.w + 0.04 * traits.z;
   float t = clamp((progress - start) / 0.84, 0.0, 1.0);
-  // Get going right away, and settle gently.
-  t = 1.0 - pow(1.0 - t, 1.5);
-  float eased = t * t * (3.0 - 2.0 * t);
+  // Already moving when it leaves and still moving when it lands, so it never seems to stop.
+  float eased = mix(t * t * (3.0 - 2.0 * t), t, 0.3);
   float away = sin(3.14159 * eased);
 
   // A slight bend, so the shift feels soft rather than mechanical.
