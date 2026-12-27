@@ -20,7 +20,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Routing**: One page, `/`. Old routes (`/about`, `/contact`, `/portfolio`) redirect to it in `public/_redirects`.
 
-**Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse on wide screens, hovering or focusing a project shows its preview beside the text; elsewhere previews sit inline under each project. `ProjectHover` marks the open project with `data-active`, and `globals.css` does the rest. Any element with `data-project="<id>"` opens that project, and the preview stays open while the pointer is on it.
+**Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse and at least 1000×560, the page is one screen with no scrolling, and hovering or focusing a project shows its preview beside the text. On phones and smaller windows, the projects are a list and tapping one expands it. `ProjectHover` marks the open project with `data-active`, and `globals.css` does the rest. Any element with `data-project="<id>"` opens that project, and on desktop the preview stays open while the pointer is on it. The desktop media query is repeated in both files. Without JavaScript, previews are all shown inline.
 
 **Bio links**: Belisar and Vendr show a logo popover on hover or focus (`Company` in `page.tsx`). This is CSS only. The BrightBook link opens the BrightBook preview.
 
@@ -33,7 +33,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 - `src/app/page.tsx` — Bio, project list, contact links
 - `src/app/globals.css` — Layout, preview behavior, project graphic styles
 - `src/components/ProjectGraphics.tsx` — One graphic per project: a caption and large title over UI rebuilt from that product's own styles and copy, then a short description and any awards
-- `src/components/ProjectHover.tsx` — Opens and closes previews on hover and focus
+- `src/components/ProjectHover.tsx` — Opens and closes previews on hover, focus and tap
 - `src/components/EmailLink.tsx` — Click-to-reveal email
 - `public/logos/` — Company and award logos
 - `public/projects/` — Project preview images

@@ -87,8 +87,7 @@ export default function Home() {
           >
             An AI-native CRM for companies that sell to the government.
           </Company>
-          , where I build AI-native software for
-          the Pentagon. My work centers on Belisar&rsquo;s government product, an AI-native
+          , where I build AI-native software for the Pentagon. My work centers on Belisar&rsquo;s government product, an AI-native
           acquisition suite for federal procurement.
         </p>
         <p>
@@ -100,11 +99,11 @@ export default function Home() {
           >
             Helps companies see fair prices for software and negotiate better deals.
           </Company>{" "}
-          that
-          autonomously negotiated enterprise software deals. In college, I founded <a href="#brightbook" data-project="brightbook">
+          that autonomously negotiated enterprise software deals. In college, I founded{" "}
+          <a href="#brightbook" data-project="brightbook">
             BrightBook
-          </a>, a
-          platform that personalizes lessons for each student, which was piloted in Boston Public
+          </a>
+          , a platform that personalizes lessons for each student, which was piloted in Boston Public
           Schools.
         </p>
         <p>
@@ -117,20 +116,20 @@ export default function Home() {
         {PROJECTS.map(({ id, name, description, href, preview }) => {
           const label = (
             <>
-              <h2>{name}</h2>
-              <p>{description}</p>
+              <span className="name">{name}</span>
+              <span className="summary">{description}</span>
             </>
           );
           return (
             <li key={id} id={id}>
               {href ? (
-                <a className="label" href={href} data-project={id}>
+                <a className="label" href={href} data-project={id} aria-expanded={false}>
                   {label}
                 </a>
               ) : (
-                <div className="label" data-project={id}>
+                <button type="button" className="label" data-project={id} aria-expanded={false}>
                   {label}
-                </div>
+                </button>
               )}
               <div className="preview">
                 <div data-project={id}>{preview}</div>

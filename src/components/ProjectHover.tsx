@@ -5,56 +5,93 @@ import { useEffect } from "react";
 const SWITCH_DELAY = 90;
 const CLOSE_DELAY = 400;
 
+/** Must match the side-by-side media query in globals.css. */
+const SIDE_BY_SIDE = "(min-width: 1000px) and (min-height: 560px) and (hover: hover)";
+
+const projectOf = (target: EventTarget | null) => {
+  const id = (target as Element | null)
+    ?.closest?.("[data-project]")
+    ?.getAttribute("data-project");
+  return id ? document.getElementById(id) : null;
+};
+
+const setOpen = (project: Element | null, open: boolean) => {
+  project?.toggleAttribute("data-active", open);
+  project?.querySelector(".label")?.setAttribute("aria-expanded", String(open));
+};
+
 /**
- * Opens a project's preview when its label, or any `data-project` link, is hovered or focused.
- * Short delays let the pointer cross other projects on its way to the links inside a preview.
+ * Opens project previews. Side by side, hover or focus opens one at a time, and short delays let
+ * the pointer cross other projects on its way to the links inside a preview. On phones and small
+ * windows, tapping a project expands it in place.
  */
 export default function ProjectHover() {
   useEffect(() => {
+    const sideBySide = window.matchMedia(SIDE_BY_SIDE);
     let active: Element | null = null;
     let timer: number | undefined;
 
     const show = (next: Element | null) => {
-      active?.removeAttribute("data-active");
-      next?.setAttribute("data-active", "");
+      setOpen(active, false);
+      setOpen(next, true);
       active = next;
     };
 
     const onTarget = (event: Event) => {
-      const target = event.target as Element;
-      const id = target.closest?.("[data-project]")?.getAttribute("data-project");
-      const next = id ? document.getElementById(id) : null;
+      if (!sideBySide.matches) return;
+      const next = projectOf(event.target);
       window.clearTimeout(timer);
       if (next === active) return;
-      if (event.type === "focusin") {
-        show(next);
-      } else if (next && !active) {
+      if (event.type === "focusin" || (next && !active)) {
         show(next);
       } else {
         timer = window.setTimeout(() => show(next), next ? SWITCH_DELAY : CLOSE_DELAY);
       }
     };
 
+    const onClick = (event: MouseEvent) => {
+      if (sideBySide.matches || event.metaKey || event.ctrlKey) return;
+      const trigger = (event.target as Element).closest(".label, .bio [data-project]");
+      const project = projectOf(trigger);
+      if (!trigger || !project) return;
+      if (trigger.matches(".label")) {
+        event.preventDefault();
+        setOpen(project, !project.hasAttribute("data-active"));
+      } else {
+        setOpen(project, true);
+      }
+    };
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") show(null);
+      if (event.key === "Escape" && sideBySide.matches) show(null);
     };
 
     const onLeave = () => {
+      if (!sideBySide.matches) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => show(null), CLOSE_DELAY);
     };
 
+    const reset = () => {
+      window.clearTimeout(timer);
+      active = null;
+      document.querySelectorAll("[data-active]").forEach((project) => setOpen(project, false));
+    };
+
     document.addEventListener("pointerover", onTarget);
     document.addEventListener("focusin", onTarget);
+    document.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
     document.documentElement.addEventListener("pointerleave", onLeave);
+    sideBySide.addEventListener("change", reset);
     return () => {
-      window.clearTimeout(timer);
-      show(null);
+      reset();
       document.removeEventListener("pointerover", onTarget);
       document.removeEventListener("focusin", onTarget);
+      document.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onKey);
       document.documentElement.removeEventListener("pointerleave", onLeave);
+      sideBySide.removeEventListener("change", reset);
     };
   }, []);
 
