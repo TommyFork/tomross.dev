@@ -6,12 +6,11 @@ import { MACHINES } from "@/components/machines.glsl";
 import { SIDE_BY_SIDE } from "@/components/ProjectHover";
 
 const HOLD_SECONDS = 8;
-const FLIGHT_SECONDS = 2.4;
+const FLIGHT_SECONDS = 1.7;
 /** Trails have to catch up before the next machine takes over. */
 const FLIGHT_END = 1.04;
-/** Machines slow to a stop before they come apart, and start up again once built. */
-const STOP_SECONDS = 0.5;
-const START_SECONDS = 1.4;
+/** Machines ease up to speed once they are built. */
+const START_SECONDS = 1;
 /** Longest step a flight takes in one frame, so a slow frame never makes it jump. */
 const MAX_FLIGHT_STEP = 1 / 30;
 /** Machines run at 30 frames a second. Flying dots are cheap, so they get every frame. */
@@ -51,7 +50,7 @@ export default function Machines() {
     let held = 0;
     /** How far up to speed the machine is, from 0 to 1. */
     let speed = 0;
-    let stopping = false;
+    let skipping = false;
     let averageMs = FRAME_MS;
     let coarsening = 0;
     const pointer = { x: 0, y: 0 };
@@ -69,7 +68,7 @@ export default function Machines() {
       renderer.takeOff(machine, next, { time, ...eased });
       machine = next;
       flight = 0;
-      stopping = false;
+      skipping = false;
       speed = 0;
       setShown(next);
     };
@@ -117,19 +116,17 @@ export default function Machines() {
         resize();
       }
       held += seconds;
-      if (held > HOLD_SECONDS) stopping = true;
-      speed += stopping ? -seconds / STOP_SECONDS : seconds / START_SECONDS;
-      speed = Math.max(0, Math.min(1, speed));
+      if (skipping || held > HOLD_SECONDS) {
+        changeTo(following(machine));
+        renderer.fly(0);
+        return;
+      }
+      speed = Math.min(1, speed + seconds / START_SECONDS);
       const pace = speed * speed * (3 - 2 * speed);
       time += seconds * pace;
       eased.x += (pointer.x - eased.x) * 0.08 * pace;
       eased.y += (pointer.y - eased.y) * 0.08 * pace;
-      if (stopping && speed === 0) {
-        changeTo(following(machine));
-        renderer.fly(0);
-      } else {
-        renderer.draw(machine, { time, ...eased });
-      }
+      renderer.draw(machine, { time, ...eased });
     };
 
     const start = () => {
@@ -159,7 +156,7 @@ export default function Machines() {
     const onClick = (event: MouseEvent) => {
       if (!renderer || machine === null || flight !== null) return;
       if (!sideBySide.matches || reducedMotion.matches || covered()) return;
-      if (event.clientX > container.getBoundingClientRect().left) stopping = true;
+      if (event.clientX > container.getBoundingClientRect().left) skipping = true;
     };
 
     start();

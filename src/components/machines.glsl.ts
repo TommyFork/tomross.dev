@@ -562,9 +562,11 @@ void main() {
   vec2 a = (path.xy + 0.5 - middle) / size;
   vec2 b = (path.zw + 0.5 - middle) / size;
 
-  float start = 0.16 * traits.w + 0.06 * traits.z;
-  float t = clamp((progress - start) / 0.78, 0.0, 1.0);
-  float eased = t * t * t * (t * (6.0 * t - 15.0) + 10.0);
+  float start = 0.12 * traits.w + 0.04 * traits.z;
+  float t = clamp((progress - start) / 0.84, 0.0, 1.0);
+  // Get going right away, and settle gently.
+  t = 1.0 - pow(1.0 - t, 1.5);
+  float eased = t * t * (3.0 - 2.0 * t);
   float away = sin(3.14159 * eased);
 
   // A slight bend, so the shift feels soft rather than mechanical.
