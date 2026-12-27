@@ -132,7 +132,7 @@ nav :is(a, button):hover {
   font-weight: 500;
 }
 
-.life {
+.machines {
   display: none;
 }
 
@@ -200,19 +200,30 @@ nav :is(a, button):hover {
     font-size: clamp(12px, min(2vh, 1.25vw), 16px);
   }
 
-  /* Fills the empty side, fading out before it reaches the text and while a project is open. */
-  .life {
+  /* Fills the empty side while no project is open. */
+  .machines {
     position: fixed;
     inset: 0 0 0 calc(clamp(40px, 7vw, 130px) + clamp(350px, 34vw, 430px) + 16px);
-    display: block;
-    width: calc(100vw - clamp(40px, 7vw, 130px) - clamp(350px, 34vw, 430px) - 16px);
-    height: 100dvh;
-    mask-image: linear-gradient(90deg, transparent, #000 22%);
+    display: grid;
+    place-items: center;
+    container-type: size;
     pointer-events: none;
     transition: opacity 0.4s;
   }
 
-  main:has([data-active]) .life {
+  .machines canvas {
+    image-rendering: pixelated;
+  }
+
+  .machines p {
+    position: absolute;
+    top: min(50% + 43cqmin, 100% - 34px);
+    color: var(--muted);
+    font-size: 13px;
+    animation: appear 1.6s both;
+  }
+
+  main:has([data-active]) .machines {
     opacity: 0;
   }
 
@@ -295,13 +306,23 @@ nav :is(a, button):hover {
   }
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .preview,
   .label,
   .label::after,
-  .life,
+  .machines,
   .popover {
     transition: none !important;
+  }
+
+  .machines p {
+    animation: none;
   }
 }
 

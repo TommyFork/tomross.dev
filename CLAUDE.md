@@ -24,9 +24,9 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Bio links**: Belisar and Vendr show a logo popover on hover or focus (`Company` in `page.tsx`). This is CSS only. The BrightBook link opens the BrightBook preview.
 
-**Server vs Client**: Everything is a server component except `EmailLink`, `Life` and `ProjectHover`.
+**Server vs Client**: Everything is a server component except `EmailLink`, `Machines` and `ProjectHover`.
 
-**Background**: `Life` runs Conway's Game of Life in the empty space on desktop. It reacts to the pointer, hides and pauses while a project is open, and is a still image with reduced motion.
+**Background**: `Machines` fills the empty space on desktop with a steam engine, a light bulb and a microprocessor, taking turns. They are ray-marched in one WebGL shader (`machines.glsl.ts`) and dithered to dots. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
 
 **Email Protection**: `EmailLink` renders the address only after a click, so it is never in the served HTML.
 
@@ -36,7 +36,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 - `src/app/globals.css` — Layout, preview behavior, project graphic styles
 - `src/components/ProjectGraphics.tsx` — One graphic per project: a caption and large title over UI rebuilt from that product's own styles and copy, then a short description and any awards
 - `src/components/ProjectHover.tsx` — Opens and closes previews on hover, focus and tap
-- `src/components/Life.tsx` — Game of Life background
+- `src/components/Machines.tsx`, `machines.glsl.ts` — Animated machines beside the text
 - `src/components/EmailLink.tsx` — Click-to-reveal email
 - `public/logos/` — Company and award logos
 - `public/projects/` — Project preview images
