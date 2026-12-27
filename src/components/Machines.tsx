@@ -6,9 +6,7 @@ import { MACHINES } from "@/components/machines.glsl";
 import { SIDE_BY_SIDE } from "@/components/ProjectHover";
 
 const HOLD_SECONDS = 8;
-const FLIGHT_SECONDS = 3.4;
-/** The first flight skips its opening, when the dots are still out of sight. */
-const FIRST_FLIGHT_START = 0.08;
+const FLIGHT_SECONDS = 2.4;
 /** Trails have to catch up before the next machine takes over. */
 const FLIGHT_END = 1.04;
 /** Machines slow to a stop before they come apart, and start up again once built. */
@@ -29,7 +27,7 @@ const STILL = { machine: 1, time: 1 };
 
 /**
  * Machines from past technological revolutions, running in the empty space beside the text. They
- * turn with the pointer. Every few seconds, or on click, the dots of one fly off to build the next.
+ * turn with the pointer. Every few seconds, or on click, the dots of one shift into the shape of the next.
  */
 export default function Machines() {
   const box = useRef<HTMLDivElement>(null);
@@ -68,10 +66,9 @@ export default function Machines() {
       if (!renderer) return;
       let next = index;
       for (let i = 0; i < MACHINES.length && !renderer.works(next); i++) next = following(next);
-      const first = machine === null;
       renderer.takeOff(machine, next, { time, ...eased });
       machine = next;
-      flight = first ? FIRST_FLIGHT_START : 0;
+      flight = 0;
       stopping = false;
       speed = 0;
       setShown(next);

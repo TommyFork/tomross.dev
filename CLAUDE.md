@@ -26,7 +26,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Server vs Client**: Everything is a server component except `EmailLink`, `Machines` and `ProjectHover`.
 
-**Background**: `Machines` fills the empty space on desktop with machines from past technological revolutions, taking turns in order from a random start. Each is an entry in `MACHINES` with its own GLSL distance function, ray-marched and dithered to dots. To change machines, `machineRenderer.ts` reads back the dots of both and flies each one from its old place to its new one, in a sweep that builds the next machine while the last one is still coming apart. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
+**Background**: `Machines` fills the empty space on desktop with machines from past technological revolutions, taking turns in order from a random start. Each is an entry in `MACHINES` with its own GLSL distance function, ray-marched and dithered to dots. To change machines, `machineRenderer.ts` reads back the dots of both and moves each one from its old place to its new one, by a short, direct path in a soft wave. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
 
 **Email Protection**: `EmailLink` renders the address only after a click, so it is never in the served HTML.
 

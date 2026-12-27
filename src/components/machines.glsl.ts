@@ -540,14 +540,12 @@ void main() {
 `;
 
 /**
- * One dot flowing from its place in the last machine to its place in the next. A front sweeps
- * across: ahead of it the last machine still stands, behind it the next one is already built, and
- * dots stream over in between. Everything that bends a path varies smoothly from place to place,
- * so neighbors move together like a fluid.
+ * One dot shifting from its place in the last machine to its place in the next, by a short and
+ * nearly straight path. Dots leave in a soft wave, so one shape melts into the other.
  */
 export const FLIGHT_VERTEX_SHADER = `
 attribute vec4 path;
-/** Warmth at each end, a random seed, and when the front arrives, from 0 to 1. */
+/** Warmth at each end, a random seed, and when the wave arrives, from 0 to 1. */
 attribute vec4 traits;
 uniform vec2 resolution;
 uniform float progress;
@@ -558,44 +556,26 @@ varying float warm;
 varying float alpha;
 varying float roundness;
 
-/** Smooth noise from a few overlapping waves, between -1 and 1. */
-float waves(vec2 p) {
-  return (sin(p.x * 1.7 + 1.3 * sin(p.y * 1.3)) + sin(p.y * 2.1 + 1.1 * sin(p.x * 1.9 + 2.0))) * 0.5;
-}
-
 void main() {
   vec2 middle = 0.5 * resolution;
   float size = min(resolution.x, resolution.y);
   vec2 a = (path.xy + 0.5 - middle) / size;
   vec2 b = (path.zw + 0.5 - middle) / size;
-  float seed = traits.z;
 
-  vec2 place = mix(0.5 * (a + b), b, arriving);
-  float start = 0.6 * traits.w + 0.04 * seed * seed;
-  float t = clamp((progress - start) / 0.36, 0.0, 1.0);
-  // Leave gently, and settle more gently still.
-  t = 1.0 - pow(1.0 - t, 1.35);
+  float start = 0.16 * traits.w + 0.06 * traits.z;
+  float t = clamp((progress - start) / 0.78, 0.0, 1.0);
   float eased = t * t * t * (t * (6.0 * t - 15.0) + 10.0);
   float away = sin(3.14159 * eased);
 
-  // Loop out and back in on the way over. Each current has its own width and heading.
-  float heading = 3.0 * waves(place * 2.2 + 4.0) + atan(place.y, place.x);
-  float width = 0.17 + 0.1 * waves(place * 3.1 + 9.0) + 0.07 * seed;
-  float angle = heading + 4.4 * (eased - 0.5);
-  vec2 loop = vec2(cos(angle), sin(angle)) * width * away;
-  vec2 p = mix(a, b, eased) + loop;
+  // A slight bend, so the shift feels soft rather than mechanical.
+  vec2 way = b - a;
+  vec2 p = mix(a, b, eased) + away * 0.1 * vec2(-way.y, way.x);
 
-  // Small eddies that fold the stream over itself.
-  vec2 q = p * 7.0 + vec2(progress * 3.0, -progress * 2.0);
-  p += away * away * 0.045 * vec2(waves(q + 5.0), waves(q.yx + 11.0));
-
-  float near = 1.0 + 0.5 * sin(angle) * away;
   gl_Position = vec4(p * size / resolution * 2.0, 0.0, 1.0);
-  gl_PointSize = dotSize * mix(1.0, 0.55 + 0.3 * near, away);
-  roundness = smoothstep(0.0, 0.3, away);
-  alpha = opacity * mix(1.0, 0.45 + 0.4 * near, away);
-  alpha *= mix(1.0, smoothstep(0.0, 0.3, eased), arriving);
-  warm = mix(traits.x, traits.y, smoothstep(0.2, 0.8, eased));
+  gl_PointSize = dotSize * mix(1.0, 0.86, away);
+  roundness = smoothstep(0.0, 0.4, away);
+  alpha = opacity * mix(1.0, 0.85, away) * mix(1.0, smoothstep(0.0, 0.7, eased), arriving);
+  warm = mix(traits.x, traits.y, eased);
 }
 `;
 

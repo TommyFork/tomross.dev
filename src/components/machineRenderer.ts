@@ -23,7 +23,7 @@ interface Dot {
 /** Values per dot: start x and y, end x and y, warmth at each end, a random seed, and its turn. */
 const FLIGHT_VALUES = 8;
 /** Fainter copies drawn slightly behind each flying dot, as a trail. */
-const TRAIL = 7;
+const TRAIL = 4;
 const TRAIL_GAP = 0.0055;
 
 /** Ways one machine can sweep over into the next. Dots with the lowest values go first. */
@@ -171,11 +171,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     return dots;
   };
 
-  /** Where dots of the first machine come from: the same shape, blown out past the edges. */
+  /** Where dots of the first machine come from: the same shape, slightly spread out. */
   const spreadOut = (dots: Dot[]) =>
     dots.map(({ x, y, warm }) => ({
-      x: columns / 2 + (x - columns / 2) * 2.6,
-      y: rows / 2 + (y - rows / 2) * 2.6,
+      x: columns / 2 + (x - columns / 2) * 1.12,
+      y: rows / 2 + (y - rows / 2) * 1.12,
       warm,
     }));
 
