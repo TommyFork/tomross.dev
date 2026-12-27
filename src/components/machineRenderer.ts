@@ -20,11 +20,41 @@ interface Dot {
   warm: number;
 }
 
-/** Values per dot: start x and y, end x and y, warmth at each end, and a random seed. */
-const FLIGHT_VALUES = 7;
+/** Values per dot: start x and y, end x and y, warmth at each end, a random seed, and its turn. */
+const FLIGHT_VALUES = 8;
 /** Fainter copies drawn slightly behind each flying dot, as a trail. */
 const TRAIL = 7;
 const TRAIL_GAP = 0.0055;
+
+/** Ways one machine can sweep over into the next. Dots with the lowest values go first. */
+const FRONTS: ((x: number, y: number) => number)[] = [
+  (x) => x,
+  (x) => -x,
+  (_, y) => y,
+  (x, y) => x + y,
+  (x, y) => y - x,
+  // Around the middle, like the hand of a clock.
+  (x, y) => (((Math.atan2(y, x) / (2 * Math.PI) + 1.2) % 1) - 0.5) * 0.8,
+];
+
+/**
+ * When each dot leaves, from 0 to 1. Counting dots rather than distance keeps the stream even,
+ * whether a machine is wide or narrow.
+ */
+const turns = (starts: Dot[], ends: Dot[], columns: number, rows: number) => {
+  const front = FRONTS[Math.floor(Math.random() * FRONTS.length)];
+  const size = Math.min(columns, rows);
+  const reached = starts.map((start, i) => {
+    const x = ((start.x + ends[i].x) / 2 - columns / 2) / size;
+    const y = ((start.y + ends[i].y) / 2 - rows / 2) / size;
+    // A wavy edge, so it never looks like a straight wipe.
+    return front(x, y) + 0.05 * Math.sin(x * 11 + 2 * Math.sin(y * 9)) * Math.cos(y * 13);
+  });
+  const order = reached.map((_, i) => i).sort((a, b) => reached[a] - reached[b]);
+  const result = new Float32Array(starts.length);
+  order.forEach((dot, rank) => (result[dot] = rank / order.length));
+  return result;
+};
 
 /** Repeats or skips dots evenly to get exactly `count`. */
 const resample = (dots: Dot[], count: number) =>
@@ -190,11 +220,12 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       flying = next.length && previous.length ? Math.max(next.length, previous.length) : 0;
       const starts = inColumns(resample(previous, flying));
       const ends = inColumns(resample(next, flying));
+      const turn = turns(starts, ends, columns, rows);
       const values = new Float32Array(flying * FLIGHT_VALUES);
       starts.forEach((start, i) => {
         const end = ends[i];
         values.set(
-          [start.x, start.y, end.x, end.y, start.warm, end.warm, Math.random()],
+          [start.x, start.y, end.x, end.y, start.warm, end.warm, Math.random(), turn[i]],
           i * FLIGHT_VALUES,
         );
       });
@@ -207,7 +238,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       targetScreen();
       bind(flight, paths, [
         ["path", 4],
-        ["traits", 3],
+        ["traits", 4],
       ]);
       const uniform = (name: string) => gl.getUniformLocation(flight, name);
       gl.uniform1f(uniform("dotSize"), dotSize);

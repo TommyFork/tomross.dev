@@ -8,7 +8,7 @@ import { SIDE_BY_SIDE } from "@/components/ProjectHover";
 const HOLD_SECONDS = 8;
 const FLIGHT_SECONDS = 3.4;
 /** The first flight skips its opening, when the dots are still out of sight. */
-const FIRST_FLIGHT_START = 0.12;
+const FIRST_FLIGHT_START = 0.08;
 /** Trails have to catch up before the next machine takes over. */
 const FLIGHT_END = 1.04;
 /** Machines slow to a stop before they come apart, and start up again once built. */
