@@ -1,4 +1,5 @@
 import {
+  COPY_FRAGMENT_SHADER,
   FLIGHT_FRAGMENT_SHADER,
   FLIGHT_VERTEX_SHADER,
   MACHINE_VERTEX_SHADER,
@@ -12,11 +13,36 @@ export interface Pose {
   y: number;
 }
 
-/** Lit dots as x, y, warmth triples. */
-type Dots = number[];
+interface Dot {
+  x: number;
+  y: number;
+  /** 0 for white, 1 for amber. */
+  warm: number;
+}
 
 /** Values per dot: start x and y, end x and y, warmth at each end, and a random seed. */
 const FLIGHT_VALUES = 7;
+/** Fainter copies drawn slightly behind each flying dot, as a trail. */
+const TRAIL = 7;
+const TRAIL_GAP = 0.0055;
+
+/** Repeats or skips dots evenly to get exactly `count`. */
+const resample = (dots: Dot[], count: number) =>
+  Array.from({ length: count }, (_, i) => dots[Math.floor((i * dots.length) / count)]);
+
+/**
+ * Orders dots by column, then by height. Two machines ordered this way match up so that dots
+ * which start out as neighbors also end up as neighbors.
+ */
+const inColumns = (dots: Dot[]) => {
+  const height = Math.ceil(Math.sqrt(dots.length));
+  const sorted = [...dots].sort((a, b) => a.x - b.x || a.y - b.y);
+  const columns: Dot[] = [];
+  for (let i = 0; i < sorted.length; i += height) {
+    columns.push(...sorted.slice(i, i + height).sort((a, b) => a.y - b.y || a.x - b.x));
+  }
+  return columns;
+};
 
 /** Draws machines with WebGL. Returns null where that is missing or known to be slow. */
 export function createRenderer(canvas: HTMLCanvasElement) {
@@ -45,17 +71,37 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const prepare = (machine: number) =>
     (programs[machine] ??= link(MACHINE_VERTEX_SHADER, machineShader(MACHINES[machine])));
 
+  const copy = link(MACHINE_VERTEX_SHADER, COPY_FRAGMENT_SHADER);
   const flight = link(FLIGHT_VERTEX_SHADER, FLIGHT_FRAGMENT_SHADER);
   const triangle = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, triangle);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const paths = gl.createBuffer();
+
+  // Machines are drawn here first, one pixel per dot.
+  const picture = gl.createTexture();
+  const pictureBuffer = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, picture);
+  for (const [name, value] of [
+    [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
+    [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+  ]) {
+    gl.texParameteri(gl.TEXTURE_2D, name, value);
+  }
+
+  let columns = 0;
+  let rows = 0;
+  let dotSize = 0;
   let flying = 0;
+  let arriving = false;
+
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const bind = (program: WebGLProgram, buffer: WebGLBuffer, attributes: [string, number][]) => {
     const stride = attributes.reduce((total, [, size]) => total + size, 0) * 4;
     let offset = 0;
-    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (const [name, size] of attributes) {
@@ -64,81 +110,116 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride, offset);
       offset += size * 4;
     }
-    gl.uniform2f(gl.getUniformLocation(program, "resolution"), canvas.width, canvas.height);
+    gl.uniform2f(gl.getUniformLocation(program, "resolution"), columns, rows);
   };
 
-  const draw = (machine: number, { time, x, y }: Pose) => {
+  const drawPicture = (machine: number, { time, x, y }: Pose) => {
     const program = prepare(machine);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pictureBuffer);
+    gl.viewport(0, 0, columns, rows);
     bind(program, triangle, [["corner", 2]]);
     gl.uniform1f(gl.getUniformLocation(program, "time"), time);
     gl.uniform2f(gl.getUniformLocation(program, "pointer"), x, y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  /** The dots that make up a machine, ordered from the middle outwards. */
-  const dotsOf = (machine: number, pose: Pose): Dots => {
-    const { width, height } = canvas;
-    const pixels = new Uint8Array(width * height * 4);
-    draw(machine, pose);
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    const lit: [distance: number, x: number, y: number, warm: number][] = [];
-    for (let i = 0; i < width * height; i++) {
-      if (!pixels[i * 4 + 3]) continue;
-      const x = i % width;
-      const y = Math.floor(i / width);
-      const warm = Math.max(0, Math.min(1, (232 - pixels[i * 4 + 2]) / 148));
-      lit.push([Math.hypot(x - width / 2, y - height / 2), x, y, warm]);
-    }
-    return lit.sort((a, b) => a[0] - b[0]).flatMap(([, x, y, warm]) => [x, y, warm]);
+  const targetScreen = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
   };
 
-  /** Dots waiting out of sight, for the first machine to be built from. */
-  const offstage = (count: number): Dots =>
-    Array.from({ length: count }, () => {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = Math.hypot(canvas.width, canvas.height) * (0.55 + Math.random() * 0.3);
-      return [
-        canvas.width / 2 + Math.cos(angle) * distance,
-        canvas.height / 2 + Math.sin(angle) * distance,
-        0,
-      ];
-    }).flat();
+  const dotsOf = (machine: number, pose: Pose) => {
+    const pixels = new Uint8Array(columns * rows * 4);
+    drawPicture(machine, pose);
+    gl.readPixels(0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const dots: Dot[] = [];
+    for (let i = 0; i < columns * rows; i++) {
+      if (!pixels[i * 4 + 3]) continue;
+      const warm = Math.max(0, Math.min(1, (232 - pixels[i * 4 + 2]) / 148));
+      dots.push({ x: i % columns, y: Math.floor(i / columns), warm });
+    }
+    return dots;
+  };
+
+  /** Where dots of the first machine come from: the same shape, blown out past the edges. */
+  const spreadOut = (dots: Dot[]) =>
+    dots.map(({ x, y, warm }) => ({
+      x: columns / 2 + (x - columns / 2) * 2.6,
+      y: rows / 2 + (y - rows / 2) * 2.6,
+      warm,
+    }));
 
   return {
     prepare,
-    draw,
 
     works: (machine: number) =>
       Boolean(gl.getProgramParameter(prepare(machine), gl.LINK_STATUS)),
 
+    /** Sets how many dots fit, and the size of one in screen pixels. */
+    resize(newColumns: number, newRows: number, newDotSize: number) {
+      columns = newColumns;
+      rows = newRows;
+      dotSize = newDotSize;
+      canvas.width = columns * dotSize;
+      canvas.height = rows * dotSize;
+      gl.bindTexture(gl.TEXTURE_2D, picture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pictureBuffer);
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        gl.TEXTURE_2D,
+        picture,
+        0,
+      );
+    },
+
+    draw(machine: number, pose: Pose) {
+      drawPicture(machine, pose);
+      targetScreen();
+      bind(copy, triangle, [["corner", 2]]);
+      gl.uniform2f(gl.getUniformLocation(copy, "screen"), canvas.width, canvas.height);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+
     /** Pairs every dot of one machine with a dot of the next. */
-    takeOff(from: number | null, pose: Pose, to: number, landing: Pose) {
-      const next = dotsOf(to, landing);
-      const previous = from === null ? offstage(next.length / 3) : dotsOf(from, pose);
-      const [starts, ends] = [previous.length / 3, next.length / 3];
-      flying = starts && ends ? Math.max(starts, ends) : 0;
+    takeOff(from: number | null, to: number, pose: Pose) {
+      const next = dotsOf(to, pose);
+      const previous = from === null ? spreadOut(next) : dotsOf(from, pose);
+      arriving = from === null;
+      flying = next.length && previous.length ? Math.max(next.length, previous.length) : 0;
+      const starts = inColumns(resample(previous, flying));
+      const ends = inColumns(resample(next, flying));
       const values = new Float32Array(flying * FLIGHT_VALUES);
-      for (let i = 0; i < flying; i++) {
-        const a = Math.floor((i * starts) / flying) * 3;
-        const b = Math.floor((i * ends) / flying) * 3;
+      starts.forEach((start, i) => {
+        const end = ends[i];
         values.set(
-          [previous[a], previous[a + 1], next[b], next[b + 1], previous[a + 2], next[b + 2], Math.random()],
+          [start.x, start.y, end.x, end.y, start.warm, end.warm, Math.random()],
           i * FLIGHT_VALUES,
         );
-      }
+      });
       gl.bindBuffer(gl.ARRAY_BUFFER, paths);
       gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
     },
 
     /** Draws the dots partway between the two machines. */
     fly(progress: number) {
+      targetScreen();
       bind(flight, paths, [
         ["path", 4],
         ["traits", 3],
       ]);
-      gl.uniform1f(gl.getUniformLocation(flight, "progress"), progress);
+      const uniform = (name: string) => gl.getUniformLocation(flight, name);
+      gl.uniform1f(uniform("dotSize"), dotSize);
+      gl.uniform1f(uniform("arriving"), arriving ? 1 : 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.POINTS, 0, flying);
+      gl.enable(gl.BLEND);
+      for (let i = TRAIL; i >= 0; i--) {
+        gl.uniform1f(uniform("progress"), Math.max(0, progress - i * TRAIL_GAP));
+        gl.uniform1f(uniform("opacity"), i === 0 ? 1 : 0.3 * (1 - i / (TRAIL + 1)));
+        gl.drawArrays(gl.POINTS, 0, flying);
+      }
+      gl.disable(gl.BLEND);
     },
   };
 }

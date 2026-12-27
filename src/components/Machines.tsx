@@ -6,7 +6,16 @@ import { MACHINES } from "@/components/machines.glsl";
 import { SIDE_BY_SIDE } from "@/components/ProjectHover";
 
 const HOLD_SECONDS = 8;
-const FLIGHT_SECONDS = 2.6;
+const FLIGHT_SECONDS = 3.4;
+/** The first flight skips its opening, when the dots are still out of sight. */
+const FIRST_FLIGHT_START = 0.12;
+/** Trails have to catch up before the next machine takes over. */
+const FLIGHT_END = 1.04;
+/** Machines slow to a stop before they come apart, and start up again once built. */
+const STOP_SECONDS = 0.5;
+const START_SECONDS = 1.4;
+/** Longest step a flight takes in one frame, so a slow frame never makes it jump. */
+const MAX_FLIGHT_STEP = 1 / 30;
 /** Machines run at 30 frames a second. Flying dots are cheap, so they get every frame. */
 const FRAME_MS = 1000 / 30;
 /** Size of one dot in CSS pixels. Bigger windows get bigger dots, so the work stays the same. */
@@ -39,9 +48,12 @@ export default function Machines() {
     let last = 0;
     let time = 0;
     let machine: number | null = null;
-    /** Seconds since take-off, or null while a machine is running. */
+    /** Progress of the flight to the current machine, or null while it is running. */
     let flight: number | null = null;
     let held = 0;
+    /** How far up to speed the machine is, from 0 to 1. */
+    let speed = 0;
+    let stopping = false;
     let averageMs = FRAME_MS;
     let coarsening = 0;
     const pointer = { x: 0, y: 0 };
@@ -56,22 +68,24 @@ export default function Machines() {
       if (!renderer) return;
       let next = index;
       for (let i = 0; i < MACHINES.length && !renderer.works(next); i++) next = following(next);
-      // Dots land where the next machine will be by then, so it carries on without a jump.
-      const landing = { time: time + FLIGHT_SECONDS, ...eased };
-      renderer.takeOff(machine, { time, ...eased }, next, landing);
+      const first = machine === null;
+      renderer.takeOff(machine, next, { time, ...eased });
       machine = next;
-      flight = 0;
+      flight = first ? FIRST_FLIGHT_START : 0;
+      stopping = false;
+      speed = 0;
       setShown(next);
     };
 
     const resize = () => {
       const { width, height } = container.getBoundingClientRect();
       const ideal = Math.round(Math.min(width, height) / DOTS_ACROSS);
-      const dot = Math.max(MIN_DOT, ideal) + coarsening;
-      canvas.width = Math.floor(width / dot);
-      canvas.height = Math.floor(height / dot);
-      canvas.style.width = `${canvas.width * dot}px`;
-      canvas.style.height = `${canvas.height * dot}px`;
+      const scale = window.devicePixelRatio || 1;
+      // A whole number of screen pixels, so every dot is sharp.
+      const dot = Math.max(1, Math.round((Math.max(MIN_DOT, ideal) + coarsening) * scale));
+      renderer?.resize(Math.floor((width * scale) / dot), Math.floor((height * scale) / dot), dot);
+      canvas.style.width = `${canvas.width / scale}px`;
+      canvas.style.height = `${canvas.height / scale}px`;
       // Dots in flight belong to the old grid.
       if (flight !== null) land();
     };
@@ -89,12 +103,11 @@ export default function Machines() {
       const seconds = Math.min(0.1, elapsed / 1000);
       last = now;
       if (!renderer || machine === null || covered()) return;
-      time += seconds;
 
       if (flight !== null) {
-        flight += seconds;
-        if (flight < FLIGHT_SECONDS) {
-          renderer.fly(flight / FLIGHT_SECONDS);
+        flight += Math.min(seconds, MAX_FLIGHT_STEP) / FLIGHT_SECONDS;
+        if (flight < FLIGHT_END) {
+          renderer.fly(flight);
           return;
         }
         land();
@@ -107,9 +120,14 @@ export default function Machines() {
         resize();
       }
       held += seconds;
-      eased.x += (pointer.x - eased.x) * 0.08;
-      eased.y += (pointer.y - eased.y) * 0.08;
-      if (held > HOLD_SECONDS) {
+      if (held > HOLD_SECONDS) stopping = true;
+      speed += stopping ? -seconds / STOP_SECONDS : seconds / START_SECONDS;
+      speed = Math.max(0, Math.min(1, speed));
+      const pace = speed * speed * (3 - 2 * speed);
+      time += seconds * pace;
+      eased.x += (pointer.x - eased.x) * 0.08 * pace;
+      eased.y += (pointer.y - eased.y) * 0.08 * pace;
+      if (stopping && speed === 0) {
         changeTo(following(machine));
         renderer.fly(0);
       } else {
@@ -144,7 +162,7 @@ export default function Machines() {
     const onClick = (event: MouseEvent) => {
       if (!renderer || machine === null || flight !== null) return;
       if (!sideBySide.matches || reducedMotion.matches || covered()) return;
-      if (event.clientX > container.getBoundingClientRect().left) changeTo(following(machine));
+      if (event.clientX > container.getBoundingClientRect().left) stopping = true;
     };
 
     start();

@@ -211,10 +211,6 @@ nav :is(a, button):hover {
     transition: opacity 0.4s;
   }
 
-  .machines canvas {
-    image-rendering: pixelated;
-  }
-
   .machines p {
     position: absolute;
     top: min(50% + 43cqmin, 100% - 34px);

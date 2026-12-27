@@ -528,46 +528,89 @@ export function machineShader({ source, yaw, pitch, glows, glass }: Machine) {
 export const MACHINE_VERTEX_SHADER =
   "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0, 1); }";
 
+/** Copies the small picture of a machine to the screen, one texel per dot. */
+export const COPY_FRAGMENT_SHADER = `
+precision mediump float;
+uniform sampler2D picture;
+uniform vec2 screen;
+
+void main() {
+  gl_FragColor = texture2D(picture, gl_FragCoord.xy / screen);
+}
+`;
+
 /**
- * One dot flying from its place in the last machine to its place in the next. Each makes a full
- * turn around the middle on the way, so together they swirl.
+ * One dot flowing from its place in the last machine to its place in the next. Everything that
+ * bends its path varies smoothly from place to place, so neighbors move together like a fluid.
  */
 export const FLIGHT_VERTEX_SHADER = `
 attribute vec4 path;
 attribute vec3 traits;
 uniform vec2 resolution;
 uniform float progress;
+uniform float dotSize;
+uniform float opacity;
+uniform float arriving;
 varying float warm;
+varying float alpha;
+varying float roundness;
+
+/** Smooth noise from a few overlapping waves, between -1 and 1. */
+float waves(vec2 p) {
+  return (sin(p.x * 1.7 + 1.3 * sin(p.y * 1.3)) + sin(p.y * 2.1 + 1.1 * sin(p.x * 1.9 + 2.0))) * 0.5;
+}
 
 void main() {
   vec2 middle = 0.5 * resolution;
   float size = min(resolution.x, resolution.y);
+  vec2 a = (path.xy + 0.5 - middle) / size;
+  vec2 b = (path.zw + 0.5 - middle) / size;
   float seed = traits.z;
-  // Dots leave from the outside in, and not all at once.
-  float start = 0.3 * (1.0 - min(length(path.xy - middle) / size, 1.0)) + 0.16 * seed;
-  float t = clamp((progress - start) / 0.54, 0.0, 1.0);
+
+  // A wave sweeps through the machine and carries its dots off.
+  float sweep = 0.5 + 0.5 * waves(a * 3.0 + 0.6);
+  float start = 0.24 * sweep + 0.1 * clamp(0.5 - a.y, 0.0, 1.0) + 0.035 * seed;
+  float t = clamp((progress - start) / 0.625, 0.0, 1.0);
+  // Leave gently, and settle more gently still.
+  t = 1.0 - pow(1.0 - t, 1.45);
   float eased = t * t * t * (t * (6.0 * t - 15.0) + 10.0);
   float away = sin(3.14159 * eased);
+  away *= away;
 
-  vec2 p = mix(path.xy, path.zw, eased) - middle;
-  float angle = 6.28318 * eased;
+  // Swirl around the middle, faster near it, on a disc tilted away from the viewer.
+  vec2 p = mix(a, b, eased);
+  float angle = 6.28318 * eased + away * (0.9 - 1.6 * length(p));
   p = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * p;
-  p *= 1.0 + away * (0.5 * seed - 0.42);
-  p.y *= 1.0 - 0.45 * away;
-  p += away * 0.05 * size * vec2(sin(seed * 91.0), cos(seed * 57.0));
+  float near = 1.0 - 0.45 * p.y * away;
+  p.y *= 1.0 - 0.42 * away;
+  p *= 1.0 + away * (0.16 * waves(a * 4.0 + 3.0) + 0.22);
 
-  // Land exactly on the grid of dots.
-  gl_Position = vec4((floor(p + middle) + 0.5) / resolution * 2.0 - 1.0, 0.0, 1.0);
-  gl_PointSize = 1.0;
-  warm = mix(traits.x, traits.y, eased);
+  // Currents that fold the stream over itself.
+  vec2 q = p * 4.0 + vec2(progress * 1.6, -progress * 1.1);
+  p += away * 0.085 * vec2(waves(q + 5.0), waves(q.yx + 11.0));
+  p += away * 0.012 * vec2(sin(seed * 91.0), cos(seed * 57.0));
+  p *= mix(1.0, near, 0.5 * away);
+
+  gl_Position = vec4(p * size / resolution * 2.0, 0.0, 1.0);
+  gl_PointSize = dotSize * mix(1.0, 0.58 + 0.32 * near, away);
+  roundness = smoothstep(0.0, 0.25, away);
+  alpha = opacity * mix(1.0, 0.6 + 0.35 * near * near, away);
+  alpha *= mix(1.0, smoothstep(0.0, 0.3, eased), arriving);
+  warm = mix(traits.x, traits.y, smoothstep(0.2, 0.8, eased));
 }
 `;
 
 export const FLIGHT_FRAGMENT_SHADER = `
 precision mediump float;
 varying float warm;
+varying float alpha;
+varying float roundness;
 
 void main() {
-  gl_FragColor = vec4(mix(vec3(0.933, 0.929, 0.91), vec3(1.0, 0.7, 0.33), warm), 1.0);
+  // Square while it is part of a machine, round while it flows.
+  float edge = length(gl_PointCoord - 0.5);
+  float shape = mix(1.0, smoothstep(0.52, 0.3, edge), roundness);
+  vec3 ink = mix(vec3(0.933, 0.929, 0.91), vec3(1.0, 0.7, 0.33), warm);
+  gl_FragColor = vec4(ink, 1.0) * alpha * shape;
 }
 `;
