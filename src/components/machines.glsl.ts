@@ -109,6 +109,70 @@ float map(vec3 p) {
 }
 `;
 
+const TELEGRAPH = `
+/** 1 while the key is held down. It taps T, O, M in Morse code. */
+float pressed() {
+  float beat = mod(time / 0.13, 34.0);
+  float held = 0.0;
+  held += smoothstep(0.0, 0.5, beat) - smoothstep(3.0, 3.5, beat);
+  held += smoothstep(6.0, 6.5, beat) - smoothstep(9.0, 9.5, beat);
+  held += smoothstep(10.0, 10.5, beat) - smoothstep(13.0, 13.5, beat);
+  held += smoothstep(14.0, 14.5, beat) - smoothstep(17.0, 17.5, beat);
+  held += smoothstep(20.0, 20.5, beat) - smoothstep(23.0, 23.5, beat);
+  held += smoothstep(24.0, 24.5, beat) - smoothstep(27.0, 27.5, beat);
+  return held;
+}
+
+const vec3 CONTACT = vec3(0.52, -0.37, 0.0);
+
+float map(vec3 p) {
+  float d = 1e3;
+  p.y -= 0.3;
+  // Far away, the distance to a box around it all is enough.
+  float outside = box(p - vec3(0.0, -0.43, 0.0), vec3(1.65, 0.65, 0.8));
+  if (outside > 0.25) return outside;
+  // Wooden base with a brass plate
+  add(d, box(p - vec3(0.0, -0.86, 0.0), vec3(1.5, 0.08, 0.66)) - 0.02, 0.35);
+  add(d, box(p - vec3(0.0, -0.99, 0.0), vec3(1.6, 0.05, 0.76)) - 0.02, 0.5);
+  add(d, box(p - vec3(0.3, -0.74, 0.0), vec3(0.95, 0.025, 0.3)) - 0.01, 0.8);
+
+  // Posts that hold the pivot
+  vec3 q = vec3(p.xy, abs(p.z));
+  add(d, box(q - vec3(0.0, -0.46, 0.3), vec3(0.09, 0.28, 0.05)) - 0.02, 0.9);
+  add(d, cylinderZ(p - vec3(0.0, -0.22, 0.0), 0.05, 0.44), 1.1);
+  add(d, cylinderZ(q - vec3(0.0, -0.22, 0.44), 0.1, 0.03) - 0.01, 1.2);
+
+  // Lever, knob and the screw at the far end
+  vec3 k = p - vec3(0.0, -0.22, 0.0);
+  k.xy = rotate(0.02 - 0.1 * pressed()) * k.xy;
+  float arch = 0.1 * cos(k.x * 1.5);
+  add(d, (box(k - vec3(0.1, arch - 0.05, 0.0), vec3(1.05, 0.04, 0.075)) - 0.015) * 0.9, 1.0);
+  add(d, cylinderY(k - vec3(1.08, 0.09, 0.0), 0.06, 0.12), 0.9);
+  add(d, cylinderY(k - vec3(1.08, 0.22, 0.0), 0.27, 0.025) - 0.03, 0.55);
+  add(d, cylinderY(k - vec3(1.08, 0.31, 0.0), 0.13, 0.03) - 0.03, 0.7);
+  add(d, cylinderY(k - vec3(0.52, -0.05, 0.0), 0.045, 0.09), 1.2);
+
+  // Contact, and the coils that click along
+  add(d, cylinderY(p - vec3(0.52, -0.58, 0.0), 0.08, 0.16), 1.1);
+  vec3 c = q - vec3(-0.95, -0.46, 0.24);
+  float winding = 0.012 * sin(p.y * 90.0);
+  add(d, cylinderY(c, 0.19 + winding, 0.24) * 0.7, 0.75);
+  add(d, cylinderY(vec3(c.x, abs(c.y) - 0.27, c.z), 0.23, 0.025) - 0.008, 1.1);
+  add(d, box(p - vec3(-0.95, -0.1 - 0.05 * pressed(), 0.0), vec3(0.09, 0.03, 0.48)) - 0.01, 1.2);
+
+  // Terminals
+  add(d, cylinderY(q - vec3(1.3, -0.68, 0.46), 0.075, 0.1), 1.0);
+  add(d, cylinderY(q - vec3(1.3, -0.55, 0.46), 0.045, 0.05), 1.2);
+  return d;
+}
+
+float glowAt(vec3 p) {
+  vec3 q = p - CONTACT - vec3(0.0, 0.3, 0.0);
+  float flicker = 0.75 + 0.25 * sin(time * 61.0);
+  return pressed() * flicker * 0.05 / (0.012 + dot(q, q) * 2.2);
+}
+`;
+
 const LIGHT_BULB = `
 float filament(vec3 p) {
   vec3 q = p - vec3(0.0, 0.5, 0.0);
@@ -231,6 +295,107 @@ float map(vec3 p) {
 }
 `;
 
+const MODEL_T = `
+float map(vec3 p) {
+  float d = 1e3;
+  p.y += 0.12;
+  // Far away, the distance to a box around it all is enough.
+  float outside = box(p - vec3(0.02, 0.08, 0.0), vec3(1.55, 1.05, 0.78));
+  if (outside > 0.25) return outside;
+  vec3 g = p;
+  // The body rocks a little on its springs, over wheels that stay on the road.
+  p.y -= 0.018 * sin(time * 9.0) + 0.012 * sin(time * 5.3);
+  p.xy = rotate(0.012 * sin(time * 6.1)) * p.xy;
+  vec3 q = vec3(p.xy, abs(p.z));
+
+  // Hood, radiator and body
+  add(d, box(p - vec3(0.78, -0.12, 0.0), vec3(0.3, 0.2, 0.27)) - 0.03, fract(p.x * 15.0) > 0.5 && p.y < 0.0 ? 0.25 : 0.5);
+  add(d, box(p - vec3(1.13, -0.1, 0.0), vec3(0.035, 0.27, 0.29)) - 0.015, abs(p.z) < 0.23 && abs(p.y + 0.1) < 0.2 ? (fract(p.y * 12.0) > 0.4 ? 0.75 : 0.2) : 1.6);
+  add(d, box(p - vec3(-0.35, -0.2, 0.0), vec3(0.83, 0.16, 0.42)) - 0.03, 0.42);
+  add(d, box(p - vec3(-1.1, 0.02, 0.0), vec3(0.06, 0.32, 0.43)) - 0.03, 0.5);
+  add(d, box(p - vec3(-0.78, 0.02, 0.0), vec3(0.24, 0.08, 0.38)) - 0.04, 0.7);
+  add(d, box(p - vec3(-0.15, 0.1, 0.0), vec3(0.06, 0.24, 0.4)) - 0.03, 0.6);
+  add(d, box(p - vec3(0.1, 0.0, 0.0), vec3(0.2, 0.06, 0.38)) - 0.03, 0.7);
+
+  // Folding roof on thin posts, windshield and steering wheel
+  add(d, (box(p - vec3(-0.32, 1.02 - 0.05 * p.x * p.x, 0.0), vec3(0.92, 0.03, 0.5)) - 0.03) * 0.9, 0.6);
+  add(d, capsule(q, vec3(0.45, 0.05, 0.42), vec3(0.42, 1.0, 0.44), 0.022), 1.2);
+  add(d, capsule(q, vec3(-0.15, 0.2, 0.44), vec3(-0.2, 1.0, 0.44), 0.018), 1.0);
+  add(d, capsule(q, vec3(-1.1, 0.25, 0.44), vec3(-1.12, 0.96, 0.44), 0.022), 1.0);
+  add(d, box(p - vec3(0.43, 0.56, 0.0), vec3(0.012, 0.018, 0.42)), 1.2);
+  vec3 s = p - vec3(0.2, 0.42, 0.18);
+  s.xy = rotate(-0.6) * s.xy;
+  add(d, length(vec2(length(s.xz) - 0.15, s.y)) - 0.018, 1.2);
+  add(d, capsule(p, vec3(0.2, 0.42, 0.18), vec3(0.45, 0.05, 0.18), 0.018), 0.9);
+
+  // Lamps
+  vec3 l = q - vec3(1.24, 0.02, 0.36);
+  add(d, cylinderY(l.yxz, 0.115, 0.07) - 0.01, l.x > 0.06 ? LIT : 1.2);
+
+  // Fenders and running boards
+  vec3 f = vec3(abs(p.x - 0.05) - 0.92, p.y + 0.5, q.z - 0.6);
+  float r = length(f.xy);
+  float fender = max(abs(r - 0.53) - 0.018, max(abs(f.z) - 0.13, -f.y - 0.16));
+  add(d, fender * 0.9, 0.75);
+  add(d, box(q - vec3(0.05, -0.62, 0.6), vec3(0.5, 0.018, 0.13)) - 0.01, 0.8);
+
+  // Spoked wheels
+  vec3 w = vec3(abs(g.x - 0.05) - 0.92, g.y + 0.52, abs(g.z) - 0.6);
+  float side = g.x > 0.05 ? 1.0 : -1.0;
+  r = length(w.xy);
+  add(d, length(vec2(r - 0.4, w.z)) - 0.05, 0.9);
+  add(d, cylinderZ(w, 0.075, 0.07), 1.3);
+  w.xy = rotate(side * time * 5.0) * w.xy;
+  float sector = 6.28318 / 10.0;
+  float a = mod(atan(w.y, w.x) + sector * 0.5, sector) - sector * 0.5;
+  add(d, capsule(vec3(r * cos(a), r * sin(a), w.z), vec3(0.06, 0.0, 0.0), vec3(0.38, 0.0, 0.0), 0.02), 1.4);
+  add(d, cylinderZ(vec3(abs(g.x - 0.05) - 0.92, g.y + 0.52, g.z), 0.03, 0.56), 0.6);
+  return d;
+}
+
+float emit(vec3 p) { return 1.1; }
+
+/** Light spilling forward from the lamps. */
+float glowAt(vec3 p) {
+  vec3 q = vec3(p.x - 1.33, p.y + 0.1, abs(p.z) - 0.36);
+  if (q.x < 0.0) return 0.0;
+  float width = 0.09 + 0.28 * q.x;
+  return 2.6 * exp(-dot(q.yz, q.yz) / (width * width)) * smoothstep(0.6, 0.0, q.x);
+}
+`;
+
+const SATELLITE = `
+vec3 tumble(vec3 p) {
+  p.xy = rotate(0.55 + 0.1 * sin(time * 0.5)) * p.xy;
+  p.yz = rotate(time * 0.55) * p.yz;
+  return p - vec3(0.72, 0.0, 0.0);
+}
+
+float map(vec3 p) {
+  float d = 1e3;
+  p = tumble(p);
+  // Polished shell in two halves, bolted together
+  float around = atan(p.z, p.y);
+  add(d, length(p) - 0.62, 0.8);
+  add(d, cylinderY(p.yxz, 0.655, 0.022) - 0.008, fract(around * 5.73) > 0.5 ? 1.5 : 0.35);
+  add(d, cylinderY((p - vec3(0.6, 0.0, 0.0)).yxz, 0.16, 0.03) - 0.01, 1.2);
+
+  // Four long antennas swept back
+  vec3 q = vec3(p.x, abs(p.y), abs(p.z));
+  add(d, capsule(q, vec3(0.12, 0.42, 0.42), vec3(-0.12, 0.48, 0.48), 0.07), 1.2);
+  add(d, capsule(q, vec3(0.0, 0.45, 0.45), vec3(-2.05, 0.86, 0.86), 0.022), 1.6);
+  return d;
+}
+
+/** Each beep spreads out as a thin shell. */
+float glowAt(vec3 p) {
+  float r = length(tumble(p));
+  float beep = fract(time / 1.5);
+  float shell = (r - 0.62 - 0.6 * beep) / 0.045;
+  return 1.1 * exp(-shell * shell) * (1.0 - beep) * (1.0 - beep);
+}
+`;
+
 const ROCKET = `
 float map(vec3 p) {
   float d = 1e3;
@@ -348,15 +513,118 @@ float emit(vec3 p) {
 }
 `;
 
+const SMARTPHONE = `
+/** A slab with rounded corners, seen from the front. */
+float slab(vec3 p, vec2 size, float corner, float depth) {
+  vec2 q = abs(p.xy) - size + corner;
+  float outline = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+  vec2 w = vec2(outline, abs(p.z) - depth);
+  return length(max(w, 0.0)) + min(max(w.x, w.y), 0.0);
+}
+
+vec3 hold(vec3 p) {
+  p.xz = rotate(0.35 * sin(time * 0.9)) * p.xz;
+  p.xy = rotate(0.1) * p.xy;
+  return p;
+}
+
+float map(vec3 p) {
+  float d = 1e3;
+  p = hold(p);
+  add(d, slab(p, vec2(0.8, 1.5), 0.24, 0.09) - 0.02, 1.3);
+  add(d, slab(p - vec3(0.0, 0.0, 0.07), vec2(0.765, 1.465), 0.21, 0.05), 0.1);
+  add(d, box(p - vec3(0.0, 0.03, 0.115), vec3(0.68, 1.08, 0.012)), LIT);
+  // Speaker, home button and volume keys
+  add(d, slab(p - vec3(0.0, 1.29, 0.12), vec2(0.15, 0.025), 0.025, 0.012), 1.5);
+  vec2 ring = vec2(length(p.xy - vec2(0.0, -1.27)) - 0.12, p.z - 0.12);
+  add(d, length(ring) - 0.016, 1.4);
+  add(d, box(vec3(p.x + 0.83, abs(p.y - 0.75) - 0.12, p.z), vec3(0.02, 0.08, 0.03)), 1.0);
+  return d;
+}
+
+/** Pages of app icons, swiped every couple of seconds. */
+float emit(vec3 p) {
+  vec2 s = hold(p).xy - vec2(0.0, 0.03);
+  // Signal and battery
+  if (s.y > 0.9) return abs(abs(s.x) - 0.55) < 0.07 && abs(s.y - 0.98) < 0.025 ? 0.9 : 0.0;
+  float swipe = time / 2.2;
+  float page = floor(swipe) + smoothstep(0.72, 1.0, fract(swipe));
+  bool dock = s.y < -0.68;
+  if (!dock) s.x += page * 1.36;
+  vec2 grid = vec2(0.34, 0.37);
+  s.y += dock ? 0.88 : 0.05;
+  vec2 cell = dock ? vec2(floor(s.x / grid.x), 9.0) : floor(vec2(s.x / grid.x, s.y / grid.y + 0.5));
+  vec2 f = vec2(s.x - (cell.x + 0.5) * grid.x, dock ? s.y : s.y - cell.y * grid.y);
+  if (dock ? abs(s.y) > 0.17 : abs(cell.y - 0.5) > 2.0) return 0.0;
+  vec2 q = abs(f) - 0.075;
+  float icon = length(max(q, 0.0)) - 0.05;
+  if (icon > 0.0) return dock ? 0.14 : 0.03;
+  // Each icon gets its own brightness and one of a few simple marks.
+  float kind = hash(cell + 3.0);
+  float base = 0.35 + 0.5 * hash(cell + 11.0);
+  float mark = kind < 0.25 ? length(f) - 0.055
+    : kind < 0.5 ? abs(length(f) - 0.055) - 0.016
+    : kind < 0.75 ? max(abs(f.x) - 0.07, abs(abs(f.y) - 0.035) - 0.014)
+    : max(abs(f.x) + abs(f.y) - 0.075, -f.y - 0.05);
+  return mark < 0.0 ? (base > 0.6 ? 0.05 : 1.1) : base;
+}
+`;
+
+const GPU_RACK = `
+const float UNIT = 0.46;
+const float SCALE = 1.14;
+
+float map(vec3 p) {
+  float d = 1e3;
+  p *= SCALE;
+  // Cabinet with an open front
+  vec3 q = vec3(abs(p.x), p.yz);
+  add(d, box(q - vec3(0.86, 0.0, 0.0), vec3(0.04, 1.5, 0.62)) - 0.01, 0.45);
+  add(d, box(vec3(p.x, abs(p.y) - 1.5, p.z), vec3(0.9, 0.05, 0.62)) - 0.01, 0.6);
+  add(d, box(q - vec3(0.86, 0.0, 0.64), vec3(0.05, 1.54, 0.03)) - 0.005, fract(p.y * 13.0) > 0.7 ? 0.1 : 1.1);
+  add(d, box(vec3(q.x - 0.7, p.y + 1.62, abs(p.z) - 0.48), vec3(0.07, 0.07, 0.07)), 0.8);
+
+  // Six servers, each with three fans behind the front panel and a row of lights
+  float row = clamp(floor(p.y / UNIT) + 0.5, -2.5, 2.5);
+  vec3 u = vec3(p.x, p.y - row * UNIT, p.z);
+  add(d, box(u, vec3(0.79, 0.2, 0.54)) - 0.008, 0.3);
+  float column = clamp(floor(u.x / 0.44 + 0.5), -1.0, 1.0);
+  vec3 f = u - vec3(column * 0.44, 0.03, 0.56);
+  float r = length(f.xy);
+  float spin = atan(f.y, f.x) + r * 5.0 - time * (4.0 + column + row * 0.6);
+  float blade = r < 0.04 ? 1.4 : 0.12 + 1.1 * smoothstep(0.1, 0.6, sin(spin * 5.0));
+  add(d, cylinderZ(f, 0.145, 0.012), blade);
+  add(d, length(vec2(r - 0.158, f.z)) - 0.018, 1.4);
+  vec3 l = u - vec3(0.0, -0.165, 0.56);
+  l.x -= clamp(floor(l.x / 0.1) + 0.5, -6.5, 6.5) * 0.1;
+  add(d, box(l, vec3(0.036, 0.03, 0.02)), LIT);
+  return d / SCALE;
+}
+
+/** Work rippling across the lights. */
+float emit(vec3 p) {
+  p *= SCALE;
+  vec2 cell = vec2(floor(p.x / 0.1), floor(p.y / UNIT));
+  float wave = 0.5 + 0.5 * sin(cell.x * 0.55 + cell.y * 1.3 - time * 4.5);
+  float busy = step(0.35, hash(cell + floor(time * 7.0 + hash(cell) * 5.0)));
+  return 0.1 + 1.1 * wave * wave * (0.4 + 0.6 * busy);
+}
+`;
+
 export const MACHINES: Machine[] = [
   { name: "Printing press", year: 1440, yaw: 0.6, pitch: 0.32, source: PRINTING_PRESS },
   { name: "Steam engine", year: 1788, yaw: -0.5, pitch: 0.2, source: STEAM_ENGINE },
+  { name: "Telegraph key", year: 1844, yaw: -0.45, pitch: 0.36, source: TELEGRAPH, glows: true },
   { name: "Light bulb", year: 1879, yaw: 0.45, pitch: 0.1, source: LIGHT_BULB, glows: true, glass: true },
   { name: "Gramophone", year: 1887, yaw: -0.35, pitch: 0.38, source: GRAMOPHONE },
   { name: "Airplane", year: 1903, yaw: 0.55, pitch: 0.32, source: AIRPLANE },
+  { name: "Model T", year: 1908, yaw: 0.6, pitch: 0.2, source: MODEL_T, glows: true },
+  { name: "Satellite", year: 1957, yaw: 0.3, pitch: 0.15, source: SATELLITE, glows: true },
   { name: "Moon rocket", year: 1969, yaw: 0.4, pitch: 0.08, source: ROCKET, glows: true },
   { name: "Microprocessor", year: 1971, yaw: 0.62, pitch: 0.72, source: MICROPROCESSOR },
   { name: "Personal computer", year: 1984, yaw: -0.5, pitch: 0.24, source: COMPUTER },
+  { name: "Smartphone", year: 2007, yaw: -0.45, pitch: 0.16, source: SMARTPHONE },
+  { name: "GPU rack", year: 2022, yaw: 0.36, pitch: 0.14, source: GPU_RACK },
 ];
 
 const LIBRARY = `
