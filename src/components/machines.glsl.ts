@@ -513,104 +513,6 @@ float emit(vec3 p) {
 }
 `;
 
-const SMARTPHONE = `
-/** A slab with rounded corners, seen from the front. */
-float slab(vec3 p, vec2 size, float corner, float depth) {
-  vec2 q = abs(p.xy) - size + corner;
-  float outline = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
-  vec2 w = vec2(outline, abs(p.z) - depth);
-  return length(max(w, 0.0)) + min(max(w.x, w.y), 0.0);
-}
-
-vec3 hold(vec3 p) {
-  p.xz = rotate(0.35 * sin(time * 0.9)) * p.xz;
-  p.xy = rotate(0.1) * p.xy;
-  return p;
-}
-
-float map(vec3 p) {
-  float d = 1e3;
-  p = hold(p);
-  add(d, slab(p, vec2(0.8, 1.5), 0.24, 0.09) - 0.02, 1.3);
-  add(d, slab(p - vec3(0.0, 0.0, 0.07), vec2(0.765, 1.465), 0.21, 0.05), 0.1);
-  add(d, box(p - vec3(0.0, 0.03, 0.115), vec3(0.68, 1.08, 0.012)), LIT);
-  // Speaker, home button and volume keys
-  add(d, slab(p - vec3(0.0, 1.29, 0.12), vec2(0.15, 0.025), 0.025, 0.012), 1.5);
-  vec2 ring = vec2(length(p.xy - vec2(0.0, -1.27)) - 0.12, p.z - 0.12);
-  add(d, length(ring) - 0.016, 1.4);
-  add(d, box(vec3(p.x + 0.83, abs(p.y - 0.75) - 0.12, p.z), vec3(0.02, 0.08, 0.03)), 1.0);
-  return d;
-}
-
-/** Pages of app icons, swiped every couple of seconds. */
-float emit(vec3 p) {
-  vec2 s = hold(p).xy - vec2(0.0, 0.03);
-  // Signal and battery
-  if (s.y > 0.9) return abs(abs(s.x) - 0.55) < 0.07 && abs(s.y - 0.98) < 0.025 ? 0.9 : 0.0;
-  float swipe = time / 2.2;
-  float page = floor(swipe) + smoothstep(0.72, 1.0, fract(swipe));
-  bool dock = s.y < -0.68;
-  if (!dock) s.x += page * 1.36;
-  vec2 grid = vec2(0.34, 0.37);
-  s.y += dock ? 0.88 : 0.05;
-  vec2 cell = dock ? vec2(floor(s.x / grid.x), 9.0) : floor(vec2(s.x / grid.x, s.y / grid.y + 0.5));
-  vec2 f = vec2(s.x - (cell.x + 0.5) * grid.x, dock ? s.y : s.y - cell.y * grid.y);
-  if (dock ? abs(s.y) > 0.17 : abs(cell.y - 0.5) > 2.0) return 0.0;
-  vec2 q = abs(f) - 0.075;
-  float icon = length(max(q, 0.0)) - 0.05;
-  if (icon > 0.0) return dock ? 0.14 : 0.03;
-  // Each icon gets its own brightness and one of a few simple marks.
-  float kind = hash(cell + 3.0);
-  float base = 0.35 + 0.5 * hash(cell + 11.0);
-  float mark = kind < 0.25 ? length(f) - 0.055
-    : kind < 0.5 ? abs(length(f) - 0.055) - 0.016
-    : kind < 0.75 ? max(abs(f.x) - 0.07, abs(abs(f.y) - 0.035) - 0.014)
-    : max(abs(f.x) + abs(f.y) - 0.075, -f.y - 0.05);
-  return mark < 0.0 ? (base > 0.6 ? 0.05 : 1.1) : base;
-}
-`;
-
-const GPU_RACK = `
-const float UNIT = 0.46;
-const float SCALE = 1.14;
-
-float map(vec3 p) {
-  float d = 1e3;
-  p *= SCALE;
-  // Cabinet with an open front
-  vec3 q = vec3(abs(p.x), p.yz);
-  add(d, box(q - vec3(0.86, 0.0, 0.0), vec3(0.04, 1.5, 0.62)) - 0.01, 0.45);
-  add(d, box(vec3(p.x, abs(p.y) - 1.5, p.z), vec3(0.9, 0.05, 0.62)) - 0.01, 0.6);
-  add(d, box(q - vec3(0.86, 0.0, 0.64), vec3(0.05, 1.54, 0.03)) - 0.005, fract(p.y * 13.0) > 0.7 ? 0.1 : 1.1);
-  add(d, box(vec3(q.x - 0.7, p.y + 1.62, abs(p.z) - 0.48), vec3(0.07, 0.07, 0.07)), 0.8);
-
-  // Six servers, each with three fans behind the front panel and a row of lights
-  float row = clamp(floor(p.y / UNIT) + 0.5, -2.5, 2.5);
-  vec3 u = vec3(p.x, p.y - row * UNIT, p.z);
-  add(d, box(u, vec3(0.79, 0.2, 0.54)) - 0.008, 0.3);
-  float column = clamp(floor(u.x / 0.44 + 0.5), -1.0, 1.0);
-  vec3 f = u - vec3(column * 0.44, 0.03, 0.56);
-  float r = length(f.xy);
-  float spin = atan(f.y, f.x) + r * 5.0 - time * (4.0 + column + row * 0.6);
-  float blade = r < 0.04 ? 1.4 : 0.12 + 1.1 * smoothstep(0.1, 0.6, sin(spin * 5.0));
-  add(d, cylinderZ(f, 0.145, 0.012), blade);
-  add(d, length(vec2(r - 0.158, f.z)) - 0.018, 1.4);
-  vec3 l = u - vec3(0.0, -0.165, 0.56);
-  l.x -= clamp(floor(l.x / 0.1) + 0.5, -6.5, 6.5) * 0.1;
-  add(d, box(l, vec3(0.036, 0.03, 0.02)), LIT);
-  return d / SCALE;
-}
-
-/** Work rippling across the lights. */
-float emit(vec3 p) {
-  p *= SCALE;
-  vec2 cell = vec2(floor(p.x / 0.1), floor(p.y / UNIT));
-  float wave = 0.5 + 0.5 * sin(cell.x * 0.55 + cell.y * 1.3 - time * 4.5);
-  float busy = step(0.35, hash(cell + floor(time * 7.0 + hash(cell) * 5.0)));
-  return 0.1 + 1.1 * wave * wave * (0.4 + 0.6 * busy);
-}
-`;
-
 export const MACHINES: Machine[] = [
   { name: "Printing press", year: 1440, yaw: 0.6, pitch: 0.32, source: PRINTING_PRESS },
   { name: "Steam engine", year: 1788, yaw: -0.5, pitch: 0.2, source: STEAM_ENGINE },
@@ -623,8 +525,6 @@ export const MACHINES: Machine[] = [
   { name: "Moon rocket", year: 1969, yaw: 0.4, pitch: 0.08, source: ROCKET, glows: true },
   { name: "Microprocessor", year: 1971, yaw: 0.62, pitch: 0.72, source: MICROPROCESSOR },
   { name: "Personal computer", year: 1984, yaw: -0.5, pitch: 0.24, source: COMPUTER },
-  { name: "Smartphone", year: 2007, yaw: -0.45, pitch: 0.16, source: SMARTPHONE },
-  { name: "GPU rack", year: 2022, yaw: 0.36, pitch: 0.14, source: GPU_RACK },
 ];
 
 const LIBRARY = `
