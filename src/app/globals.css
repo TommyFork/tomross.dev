@@ -1441,3 +1441,129 @@ nav :is(a, button):hover {
     padding-inline: 18px;
   }
 }
+
+/* The /animations page, for reviewing the background machines */
+.bench {
+  display: grid;
+  gap: 24px;
+  padding: 20px;
+  font-size: 14px;
+}
+
+.bench-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(100vw, 62vh);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.bench-stage:active {
+  cursor: grabbing;
+}
+
+.bench-stage > * {
+  position: absolute;
+}
+
+.bench-bar {
+  display: grid;
+  gap: 12px;
+}
+
+.bench h1 span {
+  margin-left: 10px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.bench-controls,
+.bench-controls span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bench-controls button {
+  padding: 5px 12px;
+  border: 1px solid #33322f;
+  border-radius: 7px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.bench-controls button:hover {
+  border-color: #5a5955;
+}
+
+.bench-controls button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.bench ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+
+.bench li button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bench li button:hover {
+  background: #1b1b19;
+}
+
+.bench li button[aria-pressed="true"] {
+  border-color: #5a5955;
+  background: #1b1b19;
+}
+
+.bench li canvas {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.bench li span {
+  display: block;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  .bench section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .bench-stage {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .bench ol {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    overflow-y: auto;
+  }
+}

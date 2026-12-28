@@ -18,7 +18,7 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 ## Architecture
 
-**Routing**: One page, `/`. Old routes (`/about`, `/contact`, `/portfolio`) redirect to it in `public/_redirects`.
+**Routing**: One page, `/`, plus `/animations` for reviewing the background machines. Nothing links to it, and it is `noindex`. Old routes (`/about`, `/contact`, `/portfolio`) redirect to it in `public/_redirects`.
 
 **Projects**: The `PROJECTS` array in `src/app/page.tsx`. Each entry has a `preview` node and an optional `href`. With a mouse and at least 1000×560, the page is one screen with no scrolling, and hovering or focusing a project shows its preview beside the text. On phones and smaller windows, the projects are a list and tapping one expands it. `ProjectHover` marks the open project with `data-active`, and `globals.css` does the rest. Any element with `data-project="<id>"` opens that project, and on desktop the preview stays open while the pointer is on it. The desktop media query is repeated in both files. Without JavaScript, previews are all shown inline.
 
@@ -40,6 +40,8 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 - `src/components/TextdropDemo.tsx`, `ZenpadDemo.tsx` — The two demos, built from `useDemo.ts` and `DemoParts.tsx`
 - `src/components/ProjectHover.tsx` — Opens and closes previews on hover, focus and tap
 - `src/components/Machines.tsx` — Timing and pointer handling for the machines beside the text
+- `src/components/machinePlayer.ts` — Runs a machine and plays the change to the next, for both pages
+- `src/components/MachineBench.tsx` — The `/animations` page
 - `src/components/machines.glsl.ts` — The machines and their shaders
 - `src/components/machineRenderer.ts` — WebGL drawing and the flight between machines
 - `src/components/EmailLink.tsx` — Click-to-reveal email
