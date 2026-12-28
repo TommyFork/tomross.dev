@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPlayer, following } from "@/components/machinePlayer";
+import { createPlayer, following, onResized } from "@/components/machinePlayer";
 import { createRenderer } from "@/components/machineRenderer";
 import { MACHINES } from "@/components/machines.glsl";
 
@@ -109,10 +109,10 @@ export default function MachineBench() {
       if (reducedMotion) setPaused(true);
       tick(now);
     });
-    window.addEventListener("resize", resize);
+    const stopResizing = onResized(resize);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
+      stopResizing();
     };
   }, []);
 

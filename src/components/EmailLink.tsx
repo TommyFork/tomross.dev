@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { getEmailAddress } from "@/lib/email";
+import { unscramble } from "@/lib/email";
 
 const focusOnMount = (el: HTMLAnchorElement | null) => el?.focus();
 
-/** Keeps the address out of the served HTML: it only renders after a click. */
-export default function EmailLink() {
+/** Keeps the address out of the served files: it is only put together after a click. */
+export default function EmailLink({ scrambled }: { scrambled: string }) {
   const [email, setEmail] = useState<string | null>(null);
 
   if (email) {
@@ -18,7 +18,7 @@ export default function EmailLink() {
   }
 
   return (
-    <button type="button" className="cursor-pointer" onClick={() => setEmail(getEmailAddress())}>
+    <button type="button" className="cursor-pointer" onClick={() => setEmail(unscramble(scrambled))}>
       Email
     </button>
   );

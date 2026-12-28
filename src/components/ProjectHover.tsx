@@ -78,6 +78,16 @@ export default function ProjectHover() {
       document.querySelectorAll("[data-active]").forEach((project) => setOpen(project, false));
     };
 
+    // Images wait for the first sign of someone there, which is still before a preview can open.
+    const interaction = new AbortController();
+    const loadImages = () => {
+      document.querySelector("main")?.setAttribute("data-images", "");
+      interaction.abort();
+    };
+    for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) {
+      document.addEventListener(type, loadImages, { signal: interaction.signal, passive: true });
+    }
+
     document.addEventListener("pointerover", onTarget);
     document.addEventListener("focusin", onTarget);
     document.addEventListener("click", onClick);
@@ -86,6 +96,7 @@ export default function ProjectHover() {
     sideBySide.addEventListener("change", reset);
     return () => {
       reset();
+      interaction.abort();
       document.removeEventListener("pointerover", onTarget);
       document.removeEventListener("focusin", onTarget);
       document.removeEventListener("click", onClick);

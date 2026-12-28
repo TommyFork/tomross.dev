@@ -19,6 +19,22 @@ const DOTS_ACROSS = 300;
 const ramp = (from: number, to: number, value: number) =>
   Math.max(0, Math.min(1, (value - from) / (to - from)));
 
+const RESIZE_DELAY_MS = 120;
+
+/** Calls back once the window stops changing size, not at every step. Returns how to stop. */
+export function onResized(callback: () => void) {
+  let timer: number | undefined;
+  const wait = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(callback, RESIZE_DELAY_MS);
+  };
+  window.addEventListener("resize", wait);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("resize", wait);
+  };
+}
+
 /** The machine after this one, going back to the first after the last. */
 export const following = (index: number) => (index + 1) % MACHINES.length;
 

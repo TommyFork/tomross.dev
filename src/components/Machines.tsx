@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPlayer, following } from "@/components/machinePlayer";
+import { createPlayer, following, onResized } from "@/components/machinePlayer";
 import { MACHINES } from "@/components/machines.glsl";
 import { SIDE_BY_SIDE } from "@/components/ProjectHover";
 
@@ -125,13 +125,13 @@ export default function Machines() {
     };
 
     start();
-    window.addEventListener("resize", start);
+    const stopResizing = onResized(start);
     reducedMotion.addEventListener("change", start);
     document.addEventListener("pointermove", onMove);
     document.addEventListener("click", onClick);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", start);
+      stopResizing();
       reducedMotion.removeEventListener("change", start);
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("click", onClick);

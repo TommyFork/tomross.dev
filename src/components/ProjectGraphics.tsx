@@ -125,14 +125,12 @@ export function BrightBookGraphic() {
             alt="Tommy holding a $10,000 check made out to BrightBook at BU's New Venture Competition"
             width={900}
             height={600}
-            loading="eager"
           />
           <Image
             src="/projects/brightbook-shanghai.webp"
             alt="Tommy speaking on a panel in Shanghai"
             width={900}
             height={600}
-            loading="eager"
           />
           <ul>
             <li>
@@ -222,7 +220,6 @@ export function StumpedGraphic() {
             alt="New York State School Boards Association"
             width={240}
             height={112}
-            loading="eager"
           />
           <div>
             <p>
@@ -261,7 +258,6 @@ export function StumpedGraphic() {
               alt=""
               width={720}
               height={570}
-              loading="eager"
             />
             <span className="st-points">10</span>
             <p className="st-name">Mrs. Gomez</p>

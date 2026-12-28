@@ -30,7 +30,9 @@ bun run typecheck    # TypeScript check (tsc --noEmit)
 
 **Background**: `Machines` fills the empty space on desktop with machines from past technological revolutions, taking turns in order from a random start, one every five seconds. Each is an entry in `MACHINES` with its own GLSL distance function, ray-marched and dithered to dots. To change machines, `machineRenderer.ts` reads back the dots of both and moves each one from its old place to its new one, by a short, direct path in a soft wave. Both machines keep running through a change and fade into and out of those dots, so nothing stands still. They turn with the pointer, skip ahead on click, pause and hide while a project is open, and are a still image with reduced motion. Dots get bigger if frames are slow, and nothing is drawn without WebGL.
 
-**Email Protection**: `EmailLink` renders the address only after a click, so it is never in the served HTML.
+**Email Protection**: `page.tsx` scrambles the address at build time and `EmailLink` puts it back together after a click, so it is never readable in the served HTML or JavaScript. Only call `getEmailAddress` from server components.
+
+**Images**: Preview and popover images load on the first mouse move, key press or tap (`data-images`, set by `ProjectHover`).
 
 ## Key Files
 

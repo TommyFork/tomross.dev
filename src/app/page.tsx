@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import EmailLink from "@/components/EmailLink";
+import { getEmailAddress, scramble } from "@/lib/email";
 import Machines from "@/components/Machines";
 import ProjectHover from "@/components/ProjectHover";
 import {
@@ -69,7 +70,7 @@ function Company({
         {name}
       </a>
       <span className="popover" role="tooltip" id={id}>
-        <Image {...logo} alt="" loading="eager" />
+        <Image {...logo} alt="" />
         {children}
       </span>
     </span>
@@ -150,7 +151,7 @@ export default function Home() {
       </ul>
 
       <nav aria-label="Contact" className="flex flex-wrap gap-x-[22px]">
-        <EmailLink />
+        <EmailLink scrambled={scramble(getEmailAddress())} />
         <a href="https://github.com/TommyFork">GitHub</a>
         <a href="https://www.linkedin.com/in/rosstommy/">LinkedIn</a>
       </nav>

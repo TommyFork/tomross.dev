@@ -185,6 +185,13 @@ nav :is(a, button):hover {
   margin: 10px 0 36px;
 }
 
+/* Hidden previews and popovers are still inside the window, so lazy loading alone would fetch these. */
+@media (hover: hover) and (scripting: enabled) {
+  main:not([data-images]) :is(.preview, .popover) img {
+    display: none;
+  }
+}
+
 /* With a mouse and enough room: one screen, no scrolling, with a preview beside the text.
    ProjectHover.tsx picks the preview and repeats this query. */
 @media (min-width: 1000px) and (min-height: 560px) and (hover: hover) and (scripting: enabled) {
