@@ -1,90 +1,161 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import ProfileCard from "@/components/ProfileCard";
-import AnimatedWorkLink from "@/components/AnimatedWorkLink";
-import ContactModalLink from "@/components/ContactModalLink";
-import fs from "fs/promises";
-import path from "path";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import type { AnchorHTMLAttributes, HTMLAttributes } from "react";
+import Image from "next/image";
+import type { ReactNode } from "react";
+import EmailLink from "@/components/EmailLink";
+import { getEmailAddress, scramble } from "@/lib/email";
+import Machines from "@/components/Machines";
+import ProjectHover from "@/components/ProjectHover";
+import {
+  BrightBookGraphic,
+  StumpedGraphic,
+  TextdropGraphic,
+  ZenpadGraphic,
+} from "@/components/ProjectGraphics";
 
-export const metadata: Metadata = {
-  description:
-    "I'm Tommy Ross, a full-stack engineer focused on building thoughtful, user-centered software.",
+type Project = {
+  id: string;
+  name: string;
+  description: string;
+  href?: string;
+  preview: ReactNode;
 };
 
-const markdownLinkClassName =
-  "text-blue-500 dark:text-blue-400 hover:underline hover:opacity-70 transition-smooth duration-200 ease-in-out";
+const PROJECTS: Project[] = [
+  {
+    id: "brightbook",
+    name: "BrightBook",
+    description: "Lessons that adapt to each student. Acquired in 2025.",
+    preview: <BrightBookGraphic />,
+  },
+  {
+    id: "stumped",
+    name: "Stumped",
+    description: "A school-wide scavenger hunt for teacher trading cards.",
+    preview: <StumpedGraphic />,
+  },
+  {
+    id: "textdrop",
+    name: "textdrop.sh",
+    description: "Share text with a link that can burn after reading.",
+    href: "https://textdrop.sh",
+    preview: <TextdropGraphic />,
+  },
+  {
+    id: "zenpad",
+    name: "Zenpad",
+    description: "A calm, offline place to write.",
+    href: "https://zenpad.pages.dev",
+    preview: <ZenpadGraphic />,
+  },
+];
 
-function MarkdownLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
-  const { href, children, node: _node, className: passedClassName, ...rest } = props;
-  const className = `${markdownLinkClassName} ${passedClassName ?? ""}`;
-  if (href && /^https?:\/\//.test(href)) {
-    return (
-      <a {...rest} href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {children}
-      </a>
-    );
-  }
-  if (href === "#contact" || href === "#contact-modal") {
-    return (
-      <ContactModalLink
-        href={href}
-        className={className}
-        {...(rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick">)}
-      >
-        {children}
-      </ContactModalLink>
-    );
-  }
-  if (href) {
-    return (
-      <Link
-        href={href}
-        className={className}
-        {...(rest as Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">)}
-      >
-        {children}
-      </Link>
-    );
-  }
-  return <a {...rest} className={className}>{children}</a>;
-}
-
-function Paragraph(props: HTMLAttributes<HTMLParagraphElement>) {
+/** A link that shows the company's logo and a one-line summary on hover or focus. */
+function Company({
+  name,
+  href,
+  logo,
+  project,
+  children,
+}: {
+  name: string;
+  href: string;
+  logo: { src: string; width: number; height: number };
+  /** Also opens this project's preview. */
+  project?: string;
+  children: ReactNode;
+}) {
+  const id = `about-${name.toLowerCase()}`;
   return (
-    <p {...props} className={`mb-4 last:mb-0 leading-relaxed ${props.className ?? ""}`} />
+    <span className="company">
+      <a href={href} aria-describedby={id} data-project={project}>
+        {name}
+      </a>
+      <span className="popover" role="tooltip" id={id}>
+        <Image {...logo} alt="" />
+        {children}
+      </span>
+    </span>
   );
 }
 
-export default async function Home() {
-  const filePath = path.join(process.cwd(), "public", "content", "about.md");
-  const markdown = await fs.readFile(filePath, "utf8");
-
+export default function Home() {
   return (
-    <div className="py-10">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-        <div className="md:col-span-1 space-y-6">
-          <ProfileCard />
-          <AnimatedWorkLink />
-        </div>
-        <div className="md:col-span-2 space-y-6">
-          <h1 className="text-2xl font-medium tracking-tight">
-            It&apos;s nice to meet you! 👋
-          </h1>
-          <div className="space-y-4">
-            <div className="text-neutral-700 dark:text-neutral-300">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{ a: MarkdownLink, p: Paragraph }}
-              >
-                {markdown}
-              </ReactMarkdown>
-            </div>
-          </div>
-        </div>
+    <main>
+      <Machines />
+      <h1>Tommy Ross</h1>
+      <div className="bio">
+        <p>I&rsquo;m a software engineer and product builder in Boston.</p>
+        <p>
+          I work at{" "}
+          <Company
+            name="Belisar"
+            href="https://belisar.com/"
+            logo={{ src: "/logos/belisar.svg", width: 103, height: 26 }}
+          >
+            An AI-native CRM for companies that sell to the government.
+          </Company>
+          , where I build AI-native software for the Pentagon. My work centers on Belisar&rsquo;s government product, an AI-native
+          acquisition suite for federal procurement.
+        </p>
+        <p>
+          Before that, I built AI agents at{" "}
+          <Company
+            name="Vendr"
+            href="https://www.vendr.com/"
+            logo={{ src: "/logos/vendr.svg", width: 96, height: 26 }}
+          >
+            Helps companies see fair prices for software and negotiate better deals.
+          </Company>{" "}
+          that autonomously negotiated enterprise software deals. In college, I founded{" "}
+          <Company
+            name="BrightBook"
+            href="#brightbook"
+            logo={{ src: "/logos/brightbook.svg", width: 121, height: 26 }}
+            project="brightbook"
+          >
+            Helped teachers give every student the right amount of support. Acquired in 2025.
+          </Company>
+          , a platform that personalizes lessons for each student, which was piloted in Boston Public
+          Schools.
+        </p>
+        <p>
+          I think a lot about self-improving software, what changes when compute is abundant, and
+          what past technological revolutions can teach us about this one.
+        </p>
       </div>
-    </div>
+
+      <ul className="projects">
+        {PROJECTS.map(({ id, name, description, href, preview }) => {
+          const label = (
+            <>
+              <span className="name">{name}</span>
+              <span className="summary">{description}</span>
+            </>
+          );
+          return (
+            <li key={id} id={id}>
+              {href ? (
+                <a className="label" href={href} data-project={id} aria-expanded={false}>
+                  {label}
+                </a>
+              ) : (
+                <button type="button" className="label" data-project={id} aria-expanded={false}>
+                  {label}
+                </button>
+              )}
+              <div className="preview">
+                <div data-project={id}>{preview}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <nav aria-label="Contact" className="flex flex-wrap gap-x-[22px]">
+        <EmailLink scrambled={scramble(getEmailAddress())} />
+        <a href="https://github.com/TommyFork">GitHub</a>
+        <a href="https://www.linkedin.com/in/rosstommy/">LinkedIn</a>
+      </nav>
+      <ProjectHover />
+    </main>
   );
 }

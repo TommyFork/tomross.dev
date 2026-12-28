@@ -24,15 +24,10 @@
   "dependencies": {
     "next": "^16.2.9",
     "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.0"
+    "react-dom": "19.2.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@mdx-js/loader": "^3.0.1",
-    "@mdx-js/mdx": "^3.0.1",
-    "@next/mdx": "16.2.6",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
